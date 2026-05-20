@@ -168,12 +168,20 @@ function redirectWithMessage($url, $type, $message) {
 /**
  * Afficher les messages flash
  */
+/**
+ * Afficher les messages flash - MODIFIÉ POUR L'ERGONOMIE (Scapin & Bastien)
+ */
 function displayFlashMessage() {
     if (isset($_SESSION['message'])) {
         $type = $_SESSION['message_type'] ?? 'info';
         $message = $_SESSION['message'];
         
-        echo "<div class='alert alert-$type'>" . safe($message) . "</div>";
+        // Mettre en œuvre une alerte ergonomique fermable (Feedback immédiat)
+        echo "<div class='alert alert-$type fade-in' role='alert' id='flash-alert'>
+                <span class='alert-icon'>" . ($type === 'success' ? '✅' : ($type === 'danger' ? '❌' : ($type === 'warning' ? '⚠️' : 'ℹ️'))) . "</span>
+                <span class='alert-text'>" . safe($message) . "</span>
+                <button type='button' class='alert-close' onclick='document.getElementById(\"flash-alert\").remove()' aria-label='Fermer l&apos;alerte'>&times;</button>
+              </div>";
         
         // Supprimer le message après affichage
         unset($_SESSION['message']);
@@ -199,5 +207,97 @@ function getMention($note) {
     if ($note < 16) return 'Bien';
     if ($note < 18) return 'Très bien';
     return 'Excellent';
+}
+
+/**
+ * Traduire le type d'alerte pour le Guidage (Scapin & Bastien)
+ */
+function translateAlerteType($type) {
+    switch ($type) {
+        case 'difficulte':
+            return 'Difficulté académique 📚';
+        case 'absence_repetee':
+            return 'Absences répétées 🚫';
+        case 'baisse_performance':
+            return 'Baisse de performance 📉';
+        case 'excellence':
+            return 'Excellence académique 🏆';
+        default:
+            return safe($type);
+    }
+}
+
+/**
+ * Traduire le statut de l'alerte
+ */
+function translateStatut($statut) {
+    switch ($statut) {
+        case 'non_lu':
+            return 'Non lue 📩';
+        case 'lu':
+            return 'Lue 👀';
+        case 'traite':
+            return 'Traitée ✅';
+        default:
+            return safe($statut);
+    }
+}
+
+/**
+ * Traduire le type d'évaluation (absences, perturbations)
+ */
+function translateEvaluationType($type) {
+    switch ($type) {
+        case 'absence':
+            return 'Absence ou Retard ❌';
+        case 'perturbation':
+            return 'Perturbation ⚠️';
+        case 'remarque':
+            return 'Remarque 📝';
+        default:
+            return safe($type);
+    }
+}
+
+/**
+ * Traduire le rôle de l'utilisateur
+ */
+function translateRole($role) {
+    switch ($role) {
+        case 'admin':
+            return 'Administrateur 👑';
+        case 'professeur':
+            return 'Professeur 👨‍🏫';
+        default:
+            return safe($role);
+    }
+}
+
+/**
+ * Générer le fil d'Ariane dynamiquement pour le Guidage (Scapin & Bastien)
+ */
+function renderBreadcrumbs($paths) {
+    $html = '<nav class="breadcrumbs" aria-label="Fil d\'Ariane">';
+    $html .= '<ul class="breadcrumbs-list">';
+    
+    // Déterminer l'accueil selon le rôle
+    $home_url = isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin' ? '../admin/dashboard.php' : '../professeur/dashboard.php';
+    if (basename($_SERVER['SCRIPT_NAME']) === 'dashboard.php') {
+        $home_url = 'dashboard.php';
+    }
+    
+    $html .= '<li class="breadcrumbs-item"><a href="' . $home_url . '">🏠 Accueil</a></li>';
+    
+    foreach ($paths as $name => $link) {
+        if ($link) {
+            $html .= '<li class="breadcrumbs-item"><a href="' . $link . '">' . safe($name) . '</a></li>';
+        } else {
+            $html .= '<li class="breadcrumbs-item active" aria-current="page">' . safe($name) . '</li>';
+        }
+    }
+    
+    $html .= '</ul>';
+    $html .= '</nav>';
+    return $html;
 }
 ?>

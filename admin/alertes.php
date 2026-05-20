@@ -125,75 +125,97 @@ $types_result = $conn->query($types_sql);
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Administration</h2>
+                <span class="sidebar-logo" aria-hidden="true">🏫</span>
+                <h2>Scolarité Pro</h2>
                 <p><?php echo safe($_SESSION['user_name']); ?></p>
+                <small><?php echo translateRole($_SESSION['user_role']); ?></small>
             </div>
             
             <nav class="sidebar-nav">
                 <ul>
-                    <li><a href="dashboard.php">Tableau de bord</a></li>
-                    <li><a href="gestion_professeurs.php">Gestion des professeurs</a></li>
-                    <li><a href="gestion_etudiants.php">Gestion des étudiants</a></li>
-                    <li><a href="consulter_resultats.php">Consulter les résultats</a></li>
-                    <li><a href="consulter_evaluations.php">Consulter les évaluations</a></li>
-                    <li><a href="alertes.php" class="active">Alertes du système</a></li>
-                    <li><a href="../logout.php">Déconnexion</a></li>
+                    <li><a href="dashboard.php">🏠 Tableau de bord</a></li>
+                    <li><a href="gestion_professeurs.php">👨‍🏫 Gestion des professeurs</a></li>
+                    <li><a href="gestion_etudiants.php">👨‍Grad Gestion des étudiants</a></li>
+                    <li><a href="consulter_resultats.php">📊 Consulter les résultats</a></li>
+                    <li><a href="consulter_evaluations.php">📝 Consulter les évaluations</a></li>
+                    <li><a href="alertes.php" class="active">⚠️ Alertes du système</a></li>
+                    <li><a href="../logout.php" class="logout-link">🚪 Déconnexion</a></li>
                 </ul>
             </nav>
         </aside>
         
         <!-- Main Content -->
-        <main class="main-content">
-            <header>
-                <h1>Gestion des alertes</h1>
-                <p>Système intelligent de détection des difficultés</p>
+        <main class="main-content fade-in">
+            <!-- Fil d'Ariane pour le Guidage (Scapin & Bastien) -->
+            <?php echo renderBreadcrumbs(['Alertes du système' => '']); ?>
+            
+            <header class="page-header">
+                <div>
+                    <h1>Gestion des alertes</h1>
+                    <p>Système intelligent de détection des difficultés</p>
+                </div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème">🌓</button>
             </header>
             
-            <!-- Messages -->
-            <?php if ($message): ?>
-            <div class="alert alert-<?php echo $message_type; ?>">
-                <?php echo $message; ?>
-            </div>
-            <?php endif; ?>
+            <!-- Messages / Toasts -->
+            <?php 
+            if ($message) {
+                $_SESSION['message'] = $message;
+                $_SESSION['message_type'] = ($message_type === 'error' ? 'danger' : $message_type);
+            }
+            echo displayFlashMessage(); 
+            ?>
             
             <!-- Statistiques -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <h3>Total alertes</h3>
-                    <div class="stat-value"><?php echo $stats['total']; ?></div>
+                    <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">🔔</div>
+                    <div class="stat-info">
+                        <h3>Total alertes</h3>
+                        <div class="stat-value"><?php echo $stats['total']; ?></div>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <h3>Non lues</h3>
-                    <div class="stat-value" style="color: #e74c3c;"><?php echo $stats['non_lu']; ?></div>
+                    <div class="stat-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--danger);">📩</div>
+                    <div class="stat-info">
+                        <h3>Non lues</h3>
+                        <div class="stat-value" style="color: var(--danger);"><?php echo $stats['non_lu']; ?></div>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <h3>Lues</h3>
-                    <div class="stat-value" style="color: #3498db;"><?php echo $stats['lu']; ?></div>
+                    <div class="stat-icon" style="background: rgba(6, 182, 212, 0.15); color: var(--info);">👀</div>
+                    <div class="stat-info">
+                        <h3>Lues</h3>
+                        <div class="stat-value" style="color: var(--info);"><?php echo $stats['lu']; ?></div>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <h3>Traitées</h3>
-                    <div class="stat-value" style="color: #27ae60;"><?php echo $stats['traite']; ?></div>
+                    <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">✅</div>
+                    <div class="stat-info">
+                        <h3>Traitées</h3>
+                        <div class="stat-value" style="color: var(--success);"><?php echo $stats['traite']; ?></div>
+                    </div>
                 </div>
             </div>
             
             <!-- Filtres -->
-            <div class="form-section">
-                <h2>Filtres</h2>
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem;">Filtres de recherche</h2>
                 <form method="GET" action="">
                     <div class="filter-group">
                         <div class="filter-item">
                             <label for="statut">Statut :</label>
-                            <select id="statut" name="statut">
+                            <select id="statut" name="statut" class="form-control">
                                 <option value="">Tous les statuts</option>
-                                <option value="non_lu" <?php echo $filtre_statut == 'non_lu' ? 'selected' : ''; ?>>Non lues</option>
-                                <option value="lu" <?php echo $filtre_statut == 'lu' ? 'selected' : ''; ?>>Lues</option>
-                                <option value="traite" <?php echo $filtre_statut == 'traite' ? 'selected' : ''; ?>>Traitées</option>
+                                <option value="non_lu" <?php echo $filtre_statut == 'non_lu' ? 'selected' : ''; ?>>📩 Non lues</option>
+                                <option value="lu" <?php echo $filtre_statut == 'lu' ? 'selected' : ''; ?>>👀 Lues</option>
+                                <option value="traite" <?php echo $filtre_statut == 'traite' ? 'selected' : ''; ?>>✅ Traitées</option>
                             </select>
                         </div>
                         
                         <div class="filter-item">
                             <label for="type_alerte">Type d'alerte :</label>
-                            <select id="type_alerte" name="type_alerte">
+                            <select id="type_alerte" name="type_alerte" class="form-control">
                                 <option value="">Tous les types</option>
                                 <?php 
                                 $types_result2 = $conn->query($types_sql);
@@ -201,141 +223,134 @@ $types_result = $conn->query($types_sql);
                                 ?>
                                 <option value="<?php echo safe($type['type_alerte']); ?>"
                                     <?php echo $filtre_type == $type['type_alerte'] ? 'selected' : ''; ?>>
-                                    <?php 
-                                    switch($type['type_alerte']) {
-                                        case 'difficulte': echo 'Difficulté scolaire'; break;
-                                        case 'absence_repetee': echo 'Absences répétées'; break;
-                                        case 'baisse_performance': echo 'Baisse de performance'; break;
-                                        case 'excellence': echo 'Excellence'; break;
-                                        default: echo safe($type['type_alerte']);
-                                    }
-                                    ?>
+                                    <?php echo translateAlerteType($type['type_alerte']); ?>
                                 </option>
                                 <?php endwhile; ?>
                             </select>
                         </div>
                         
-                        <div class="filter-item">
-                            <button type="submit" class="btn btn-primary">Filtrer</button>
-                            <a href="alertes.php" class="btn btn-secondary">Réinitialiser</a>
+                        <div class="filter-item" style="display: flex; gap: 0.5rem; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">🔍 Filtrer</button>
+                            <a href="alertes.php" class="btn btn-secondary" style="flex: 1;">🔄 Réinitialiser</a>
                         </div>
                     </div>
                 </form>
             </div>
             
             <!-- Actions globales -->
-            <div class="form-section">
-                <h2>Actions globales</h2>
-                <form method="POST" action="" style="display: inline;" onsubmit="return confirmGlobalAction('Marquer toutes les alertes comme lues ?')">
-                    <button type="submit" name="tout_marquer_lu" class="btn btn-warning">
-                        Marquer toutes comme lues
+            <div class="card">
+                <h2 style="margin-bottom: 1.25rem;">Actions de masse</h2>
+                <form method="POST" action="" style="display: inline;">
+                    <button type="submit" name="tout_marquer_lu" class="btn btn-warning confirm-action" 
+                            data-confirm-title="Tout marquer comme lu"
+                            data-confirm-text="Êtes-vous sûr de vouloir marquer toutes les alertes non lues comme lues ?" 
+                            data-confirm-icon="📩">
+                        📥 Marquer toutes les non lues comme lues
                     </button>
                 </form>
             </div>
             
             <!-- Liste des alertes -->
-            <div class="table-container">
-                <h2>Alertes du système</h2>
-                
-                <?php if ($alertes_result->num_rows > 0): ?>
-                <div class="filters">
-                    <input type="text" id="filterAlerte" placeholder="Rechercher dans les alertes..." 
-                           class="table-filter" data-table="tableAlertes">
+            <div class="card">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+                    <h2>Alertes du système</h2>
+                    <input type="text" id="filterAlerte" placeholder="Rechercher instantanément..." 
+                           class="form-control table-filter" data-table="tableAlertes" style="max-width: 300px;">
                 </div>
                 
-                <table id="tableAlertes">
-                    <thead>
-                        <tr>
-                            <th>Statut</th>
-                            <th>Type</th>
-                            <th>Étudiant</th>
-                            <th>Classe</th>
-                            <th>Message</th>
-                            <th>Date</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($alerte = $alertes_result->fetch_assoc()): ?>
-                        <tr>
-                            <td>
-                                <span class="badge 
-                                    <?php echo $alerte['statut'] == 'non_lu' ? 'badge-danger' : 
-                                           ($alerte['statut'] == 'lu' ? 'badge-info' : 'badge-success'); ?>">
-                                    <?php 
-                                    switch($alerte['statut']) {
-                                        case 'non_lu': echo 'Non lue'; break;
-                                        case 'lu': echo 'Lue'; break;
-                                        case 'traite': echo 'Traitée'; break;
-                                        default: echo $alerte['statut'];
-                                    }
-                                    ?>
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge 
-                                    <?php echo $alerte['type_alerte'] == 'difficulte' ? 'badge-warning' : 
-                                           ($alerte['type_alerte'] == 'absence_repetee' ? 'badge-danger' : 
-                                           ($alerte['type_alerte'] == 'baisse_performance' ? 'badge-info' : 'badge-success')); ?>">
-                                    <?php 
-                                    switch($alerte['type_alerte']) {
-                                        case 'difficulte': echo 'Difficulté'; break;
-                                        case 'absence_repetee': echo 'Absences répétées'; break;
-                                        case 'baisse_performance': echo 'Baisse de perf.'; break;
-                                        case 'excellence': echo 'Excellence'; break;
-                                        default: echo $alerte['type_alerte'];
-                                    }
-                                    ?>
-                                </span>
-                            </td>
-                            <td><?php echo safe($alerte['etudiant_nom']); ?></td>
-                            <td><?php echo safe($alerte['classe']); ?></td>
-                            <td><?php echo safe($alerte['message']); ?></td>
-                            <td><?php echo formatDate($alerte['date_alerte']); ?></td>
-                            <td>
-                                <?php if ($alerte['statut'] == 'non_lu'): ?>
-                                <a href="?marquer_lu=<?php echo $alerte['id']; ?>" 
-                                   class="btn btn-success btn-small">Marquer lu</a>
-                                <?php endif; ?>
-                                
-                                <?php if ($alerte['statut'] == 'lu'): ?>
-                                <a href="?marquer_traite=<?php echo $alerte['id']; ?>" 
-                                   class="btn btn-primary btn-small">Marquer traité</a>
-                                <?php endif; ?>
-                                
-                                <a href="?supprimer=<?php echo $alerte['id']; ?>"
-                                   onclick="return confirm('Supprimer cette alerte ?')"
-                                   class="btn btn-danger btn-small">Supprimer</a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+                <?php if ($alertes_result->num_rows > 0): ?>
+                <div class="table-responsive">
+                    <table id="tableAlertes">
+                        <thead>
+                            <tr>
+                                <th class="sortable">Statut</th>
+                                <th class="sortable">Type d'alerte</th>
+                                <th class="sortable">Étudiant</th>
+                                <th class="sortable">Classe</th>
+                                <th>Message descriptif</th>
+                                <th class="sortable">Date de signalement</th>
+                                <th class="no-print">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while($alerte = $alertes_result->fetch_assoc()): ?>
+                            <tr>
+                                <td>
+                                    <span class="badge <?php echo $alerte['statut'] == 'non_lu' ? 'badge-danger' : 
+                                               ($alerte['statut'] == 'lu' ? 'badge-info' : 'badge-success'); ?>">
+                                        <?php echo translateStatut($alerte['statut']); ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge <?php echo $alerte['type_alerte'] == 'difficulte' ? 'badge-danger' : 
+                                               ($alerte['type_alerte'] == 'absence_repetee' ? 'badge-warning' : 
+                                               ($alerte['type_alerte'] == 'excellence' ? 'badge-success' : 'badge-info')); ?>">
+                                        <?php echo translateAlerteType($alerte['type_alerte']); ?>
+                                    </span>
+                                </td>
+                                <td><strong><?php echo safe($alerte['etudiant_nom']); ?></strong></td>
+                                <td><span class="badge badge-info"><?php echo safe($alerte['classe']); ?></span></td>
+                                <td><?php echo safe($alerte['message']); ?></td>
+                                <td><?php echo formatDate($alerte['date_alerte']); ?></td>
+                                <td class="no-print">
+                                    <div style="display: flex; gap: 0.35rem;">
+                                        <?php if ($alerte['statut'] == 'non_lu'): ?>
+                                        <a href="?marquer_lu=<?php echo $alerte['id']; ?>" 
+                                           class="btn btn-success btn-small">👁️ Marquer lu</a>
+                                        <?php endif; ?>
+                                        
+                                        <?php if ($alerte['statut'] == 'lu'): ?>
+                                        <a href="?marquer_traite=<?php echo $alerte['id']; ?>" 
+                                           class="btn btn-primary btn-small">✅ Marquer traité</a>
+                                        <?php endif; ?>
+                                        
+                                        <a href="?supprimer=<?php echo $alerte['id']; ?>"
+                                           class="btn btn-danger btn-small confirm-action"
+                                           data-confirm-title="Supprimer l'alerte"
+                                           data-confirm-text="Voulez-vous vraiment supprimer définitivement cette alerte ?"
+                                           data-confirm-icon="🗑️">
+                                            🗑️ Supprimer
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
                 <?php else: ?>
-                <p class="no-data">Aucune alerte trouvée avec ces critères.</p>
+                <p class="no-data"><span>🎉</span>Aucune alerte trouvée correspondant à vos critères.</p>
                 <?php endif; ?>
             </div>
             
             <!-- Règles du système -->
-            <div class="form-section">
-                <h2>Règles du système intelligent</h2>
-                <div style="background: #f8f9fa; padding: 1rem; border-radius: 4px;">
-                    <ul style="list-style-type: none; padding: 0;">
-                        <li>📚 <strong>Difficulté scolaire :</strong> Alerte générée quand un étudiant a une note inférieure à 10/20</li>
-                        <li>🚫 <strong>Absences répétées :</strong> Alerte générée quand un étudiant a 3 absences ou plus en 30 jours</li>
-                        <li>📉 <strong>Baisse de performance :</strong> Alerte générée quand la moyenne d'un étudiant baisse de plus de 2 points</li>
-                        <li>🏆 <strong>Excellence :</strong> Alerte générée quand un étudiant obtient 18/20 ou plus</li>
-                    </ul>
+            <div class="card" style="border-left: 5px solid var(--primary);">
+                <h2 style="margin-bottom: 1rem;">Règles ergonomiques et pédagogiques du système</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    Notre moteur d'intelligence pédagogique analyse quotidiennement les résultats et les absences des étudiants pour alerter les responsables de scolarité :
+                </p>
+                <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                    <div style="padding: 1rem; background: var(--bg-color); border-radius: var(--radius-md);">
+                        <h4>📚 Difficulté académique</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Déclenchée automatiquement lors d'une note de contrôle &lt; 10/20.</p>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-color); border-radius: var(--radius-md);">
+                        <h4>🚫 Absences répétées</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Déclenchée à partir de 3 absences ou retards cumulés dans les 30 derniers jours.</p>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-color); border-radius: var(--radius-md);">
+                        <h4>📉 Baisse de performance</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Déclenchée si la moyenne trimestrielle générale chute de plus de 2 points.</p>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-color); border-radius: var(--radius-md);">
+                        <h4>🏆 Excellence académique</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Déclenchée pour valoriser les étudiants obtenant une note &gt;= 18/20.</p>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
     
     <script src="../js/script.js"></script>
-    <script>
-    function confirmGlobalAction(message) {
-        return confirm(message || 'Êtes-vous sûr de vouloir effectuer cette action ?');
-    }
-    </script>
 </body>
 </html>

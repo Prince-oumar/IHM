@@ -1,6 +1,6 @@
 <?php
 /**
- * Consultation des évaluations (absences, perturbations)
+ * Consultation des évaluations (absences, perturbations, remarques)
  */
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
@@ -9,6 +9,23 @@ require_once '../includes/functions.php';
 // Vérifier l'authentification et le rôle
 requireLogin();
 checkRole('admin');
+
+$message = '';
+$message_type = '';
+
+// Supprimer une évaluation
+if (isset($_GET['supprimer'])) {
+    $id = intval($_GET['supprimer']);
+    $sql = "DELETE FROM evaluations WHERE id = $id";
+    
+    if ($conn->query($sql) === TRUE) {
+        $message = "Évaluation supprimée avec succès.";
+        $message_type = 'success';
+    } else {
+        $message = "Erreur lors de la suppression : " . $conn->error;
+        $message_type = 'error';
+    }
+}
 
 // Récupérer les filtres
 $filtre_etudiant = isset($_GET['etudiant']) ? intval($_GET['etudiant']) : 0;
@@ -95,38 +112,55 @@ $matieres_result = $conn->query($matieres_sql);
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Administration</h2>
+                <span class="sidebar-logo" aria-hidden="true">🏫</span>
+                <h2>Scolarité Pro</h2>
                 <p><?php echo safe($_SESSION['user_name']); ?></p>
+                <small><?php echo translateRole($_SESSION['user_role']); ?></small>
             </div>
             
             <nav class="sidebar-nav">
                 <ul>
-                    <li><a href="dashboard.php">Tableau de bord</a></li>
-                    <li><a href="gestion_professeurs.php">Gestion des professeurs</a></li>
-                    <li><a href="gestion_etudiants.php">Gestion des étudiants</a></li>
-                    <li><a href="consulter_resultats.php">Consulter les résultats</a></li>
-                    <li><a href="consulter_evaluations.php" class="active">Consulter les évaluations</a></li>
-                    <li><a href="alertes.php">Alertes du système</a></li>
-                    <li><a href="../logout.php">Déconnexion</a></li>
+                    <li><a href="dashboard.php">🏠 Tableau de bord</a></li>
+                    <li><a href="gestion_professeurs.php">👨‍🏫 Gestion des professeurs</a></li>
+                    <li><a href="gestion_etudiants.php">👨‍🎓 Gestion des étudiants</a></li>
+                    <li><a href="consulter_resultats.php">📊 Consulter les résultats</a></li>
+                    <li><a href="consulter_evaluations.php" class="active">📝 Consulter les évaluations</a></li>
+                    <li><a href="alertes.php">⚠️ Alertes du système</a></li>
+                    <li><a href="../logout.php" class="logout-link">🚪 Déconnexion</a></li>
                 </ul>
             </nav>
         </aside>
         
         <!-- Main Content -->
-        <main class="main-content">
-            <header>
-                <h1>Consultation des évaluations</h1>
-                <p>Absences, perturbations et remarques</p>
+        <main class="main-content fade-in">
+            <!-- Fil d'Ariane pour le Guidage -->
+            <?php echo renderBreadcrumbs(['Consulter les évaluations' => '']); ?>
+            
+            <header class="page-header">
+                <div>
+                    <h1>📝 Consultation des évaluations</h1>
+                    <p>Visualisez les absences, les remarques comportementales et académiques</p>
+                </div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème">🌓</button>
             </header>
             
+            <!-- Messages -->
+            <?php 
+            if ($message) {
+                $_SESSION['message'] = $message;
+                $_SESSION['message_type'] = ($message_type === 'error' ? 'danger' : $message_type);
+            }
+            echo displayFlashMessage(); 
+            ?>
+            
             <!-- Filtres -->
-            <div class="form-section">
-                <h2>Filtres de recherche</h2>
+            <div class="card form-section">
+                <h2 style="margin-bottom: 1.25rem;">🔍 Filtres de recherche</h2>
                 <form method="GET" action="">
-                    <div class="filter-group">
-                        <div class="filter-item">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem; align-items: flex-end;">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="etudiant">Étudiant :</label>
-                            <select id="etudiant" name="etudiant">
+                            <select id="etudiant" name="etudiant" class="form-control">
                                 <option value="">Tous les étudiants</option>
                                 <?php while($etudiant = $etudiants_result->fetch_assoc()): ?>
                                 <option value="<?php echo $etudiant['id']; ?>"
@@ -137,19 +171,19 @@ $matieres_result = $conn->query($matieres_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="type">Type :</label>
-                            <select id="type" name="type">
+                            <select id="type" name="type" class="form-control">
                                 <option value="">Tous les types</option>
-                                <option value="absence" <?php echo $filtre_type == 'absence' ? 'selected' : ''; ?>>Absence</option>
+                                <option value="absence" <?php echo $filtre_type == 'absence' ? 'selected' : ''; ?>>Absence / Retard</option>
                                 <option value="perturbation" <?php echo $filtre_type == 'perturbation' ? 'selected' : ''; ?>>Perturbation</option>
                                 <option value="remarque" <?php echo $filtre_type == 'remarque' ? 'selected' : ''; ?>>Remarque</option>
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="matiere">Matière :</label>
-                            <select id="matiere" name="matiere">
+                            <select id="matiere" name="matiere" class="form-control">
                                 <option value="">Toutes les matières</option>
                                 <?php while($matiere = $matieres_result->fetch_assoc()): ?>
                                 <option value="<?php echo $matiere['id']; ?>"
@@ -160,78 +194,88 @@ $matieres_result = $conn->query($matieres_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="date_debut">Date début :</label>
-                            <input type="date" id="date_debut" name="date_debut" 
+                            <input type="date" id="date_debut" name="date_debut" class="form-control"
                                    value="<?php echo $filtre_date_debut; ?>">
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="date_fin">Date fin :</label>
-                            <input type="date" id="date_fin" name="date_fin" 
+                            <input type="date" id="date_fin" name="date_fin" class="form-control"
                                    value="<?php echo $filtre_date_fin; ?>">
                         </div>
                         
-                        <div class="filter-item">
-                            <button type="submit" class="btn btn-primary">Filtrer</button>
-                            <a href="consulter_evaluations.php" class="btn btn-secondary">Réinitialiser</a>
+                        <div style="display: flex; gap: 10px; min-width: 180px;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">Filtrer</button>
+                            <a href="consulter_evaluations.php" class="btn btn-secondary" style="flex: 1; text-align: center; line-height: 2.2rem;">Réinitialiser</a>
                         </div>
                     </div>
                 </form>
             </div>
             
             <!-- Évaluations -->
-            <div class="table-container">
-                <h2>Évaluations des étudiants</h2>
+            <div class="card table-container" style="margin-top: 2rem;">
+                <h2 style="margin-bottom: 1.5rem;">📋 Évaluations comportementales et signalements</h2>
                 
                 <?php if ($evaluations_result->num_rows > 0): ?>
-                <div class="filters">
-                    <input type="text" id="filterEvaluation" placeholder="Rechercher dans les évaluations..." 
-                           class="table-filter" data-table="tableEvaluations">
+                <div class="filters" style="margin-bottom: 1.25rem;">
+                    <input type="text" id="filterEvaluation" placeholder="🔍 Rechercher dans les évaluations..." 
+                           class="table-filter" data-table="tableEvaluations" style="width: 100%; max-width: 400px;">
                 </div>
                 
-                <table id="tableEvaluations">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Étudiant</th>
-                            <th>Type</th>
-                            <th>Matière</th>
-                            <th>Description</th>
-                            <th>Professeur</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($evaluation = $evaluations_result->fetch_assoc()): ?>
-                        <tr class="evaluation-<?php echo $evaluation['type']; ?>">
-                            <td><?php echo formatDate($evaluation['date_evaluation']); ?></td>
-                            <td><?php echo safe($evaluation['etudiant_nom']); ?></td>
-                            <td>
-                                <span class="badge 
-                                    <?php echo $evaluation['type'] == 'absence' ? 'badge-warning' : 
-                                           ($evaluation['type'] == 'perturbation' ? 'badge-danger' : 'badge-success'); ?>">
-                                    <?php echo $evaluation['type']; ?>
-                                </span>
-                            </td>
-                            <td><?php echo safe($evaluation['matiere_nom']); ?></td>
-                            <td><?php echo safe($evaluation['description']); ?></td>
-                            <td><?php echo safe($evaluation['professeur_nom']); ?></td>
-                            <td>
-                                <a href="?supprimer=<?php echo $evaluation['id']; ?>"
-                                   onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette évaluation ?')"
-                                   class="btn btn-danger btn-small">
-                                    Supprimer
-                                </a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table id="tableEvaluations" class="table">
+                        <thead>
+                            <tr>
+                                <th class="sortable">Date</th>
+                                <th class="sortable">Étudiant</th>
+                                <th class="sortable">Classe</th>
+                                <th class="sortable">Type</th>
+                                <th class="sortable">Matière</th>
+                                <th>Description / Observations</th>
+                                <th class="sortable">Professeur</th>
+                                <th class="no-print">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while($evaluation = $evaluations_result->fetch_assoc()): ?>
+                            <tr class="evaluation-<?php echo $evaluation['type']; ?>">
+                                <td><?php echo formatDate($evaluation['date_evaluation']); ?></td>
+                                <td><strong><?php echo safe($evaluation['etudiant_nom']); ?></strong></td>
+                                <td><span class="badge badge-info"><?php echo safe($evaluation['classe']); ?></span></td>
+                                <td>
+                                    <?php 
+                                    $type = $evaluation['type'];
+                                    $badgeClass = 'badge-success';
+                                    if ($type === 'absence') $badgeClass = 'badge-warning';
+                                    elseif ($type === 'perturbation') $badgeClass = 'badge-danger';
+                                    ?>
+                                    <span class="badge <?php echo $badgeClass; ?>">
+                                        <?php echo translateEvaluationType($type); ?>
+                                    </span>
+                                </td>
+                                <td><?php echo $evaluation['matiere_nom'] ? safe($evaluation['matiere_nom']) : '<span style="color:var(--text-muted); font-style:italic;">Générale</span>'; ?></td>
+                                <td><?php echo safe($evaluation['description']); ?></td>
+                                <td><?php echo safe($evaluation['professeur_nom']); ?></td>
+                                <td class="no-print">
+                                    <a href="?supprimer=<?php echo $evaluation['id']; ?>"
+                                       class="btn btn-danger btn-small confirm-action"
+                                       data-confirm-title="Supprimer l'évaluation"
+                                       data-confirm-text="Voulez-vous vraiment supprimer ce signalement ?"
+                                       data-confirm-icon="🗑️">
+                                        🗑️ Supprimer
+                                    </a>
+                                </td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
                 
                 <!-- Statistiques -->
-                <div class="form-section">
-                    <h3>Statistiques des évaluations</h3>
+                <div class="card" style="margin-top: 2.5rem; background: var(--bg-hover);">
+                    <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">📊 Statistiques des évaluations affichées</h3>
                     <?php
                     // Recalculer les statistiques
                     $evaluations_result->data_seek(0);
@@ -251,41 +295,41 @@ $matieres_result = $conn->query($matieres_sql);
                     ?>
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <h3>Total évaluations</h3>
+                            <h3>Total signalements</h3>
                             <div class="stat-value"><?php echo $total; ?></div>
                         </div>
                         <div class="stat-card">
-                            <h3>Absences</h3>
-                            <div class="stat-value"><?php echo $absences; ?></div>
-                            <small><?php echo $total > 0 ? round(($absences / $total) * 100, 1) : 0; ?>%</small>
+                            <h3>Absences & Retards</h3>
+                            <div class="stat-value" style="color: var(--warning);"><?php echo $absences; ?></div>
+                            <small style="font-weight: bold;"><?php echo $total > 0 ? round(($absences / $total) * 100, 1) : 0; ?>% de la sélection</small>
                         </div>
                         <div class="stat-card">
-                            <h3>Perturbations</h3>
-                            <div class="stat-value"><?php echo $perturbations; ?></div>
-                            <small><?php echo $total > 0 ? round(($perturbations / $total) * 100, 1) : 0; ?>%</small>
+                            <h3>Perturbations comportement</h3>
+                            <div class="stat-value" style="color: var(--danger);"><?php echo $perturbations; ?></div>
+                            <small style="font-weight: bold; color: var(--danger);"><?php echo $total > 0 ? round(($perturbations / $total) * 100, 1) : 0; ?>% de la sélection</small>
                         </div>
                         <div class="stat-card">
-                            <h3>Remarques</h3>
-                            <div class="stat-value"><?php echo $remarques; ?></div>
-                            <small><?php echo $total > 0 ? round(($remarques / $total) * 100, 1) : 0; ?>%</small>
+                            <h3>Remarques positives</h3>
+                            <div class="stat-value" style="color: var(--success);"><?php echo $remarques; ?></div>
+                            <small style="font-weight: bold; color: var(--success);"><?php echo $total > 0 ? round(($remarques / $total) * 100, 1) : 0; ?>% de la sélection</small>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Actions -->
-                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                <div class="no-print" style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: flex-end;">
                     <button onclick="exportToCSV('tableEvaluations', 'evaluations.csv')" 
                             class="btn btn-success">
-                        Exporter en CSV
+                        📥 Exporter en CSV
                     </button>
-                    <button onclick="exportToPDF('tableEvaluations', 'Évaluations')" 
+                    <button onclick="exportToPDF('tableEvaluations', 'Registre des évaluations')" 
                             class="btn btn-warning">
-                        Exporter en PDF
+                        🖨️ Exporter en PDF d'impression
                     </button>
                 </div>
                 
                 <?php else: ?>
-                <p class="no-data">Aucune évaluation trouvée avec ces critères.</p>
+                <p class="no-data"><span>📝</span>Aucune évaluation trouvée avec ces critères.</p>
                 <?php endif; ?>
             </div>
         </main>

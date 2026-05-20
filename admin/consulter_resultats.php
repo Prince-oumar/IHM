@@ -57,7 +57,7 @@ $resultats_sql = "SELECT r.*, e.nom_complet, e.classe, e.matricule,
                   $where_clause
                   ORDER BY r.date_ajout DESC";
 
-// CORRECTION: Utilisation correcte des types pour bind_param
+// Utilisation correcte des types pour bind_param
 if (!empty($params)) {
     $stmt = $conn->prepare($resultats_sql);
     if ($stmt) {
@@ -99,41 +99,48 @@ $classes_result = $conn->query($classes_sql);
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Administration</h2>
+                <span class="sidebar-logo" aria-hidden="true">🏫</span>
+                <h2>Scolarité Pro</h2>
                 <p><?php echo safe($_SESSION['user_name']); ?></p>
+                <small><?php echo translateRole($_SESSION['user_role']); ?></small>
             </div>
             
             <nav class="sidebar-nav">
                 <ul>
-                    <li><a href="dashboard.php">Tableau de bord</a></li>
-                    <li><a href="gestion_professeurs.php">Gestion des professeurs</a></li>
-                    <li><a href="gestion_etudiants.php">Gestion des étudiants</a></li>
-                    <li><a href="consulter_resultats.php" class="active">Consulter les résultats</a></li>
-                    <li><a href="consulter_evaluations.php">Consulter les évaluations</a></li>
-                    <li><a href="alertes.php">Alertes du système</a></li>
-                    <li><a href="../logout.php">Déconnexion</a></li>
+                    <li><a href="dashboard.php">🏠 Tableau de bord</a></li>
+                    <li><a href="gestion_professeurs.php">👨‍🏫 Gestion des professeurs</a></li>
+                    <li><a href="gestion_etudiants.php">👨‍🎓 Gestion des étudiants</a></li>
+                    <li><a href="consulter_resultats.php" class="active">📊 Consulter les résultats</a></li>
+                    <li><a href="consulter_evaluations.php">📝 Consulter les évaluations</a></li>
+                    <li><a href="alertes.php">⚠️ Alertes du système</a></li>
+                    <li><a href="../logout.php" class="logout-link">🚪 Déconnexion</a></li>
                 </ul>
             </nav>
         </aside>
         
         <!-- Main Content -->
-        <main class="main-content">
-            <header>
-                <h1>Consultation des résultats</h1>
-                <p>Visualisez et analysez les résultats des étudiants</p>
+        <main class="main-content fade-in">
+            <!-- Fil d'Ariane pour le Guidage -->
+            <?php echo renderBreadcrumbs(['Consulter les résultats' => '']); ?>
+            
+            <header class="page-header">
+                <div>
+                    <h1>📊 Consultation des résultats</h1>
+                    <p>Visualisez, filtrez et analysez les résultats de l'établissement</p>
+                </div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème">🌓</button>
             </header>
             
             <!-- Filtres -->
-            <div class="form-section">
-                <h2>Filtres de recherche</h2>
+            <div class="card form-section">
+                <h2 style="margin-bottom: 1.25rem;">🔍 Filtres de recherche</h2>
                 <form method="GET" action="">
-                    <div class="filter-group">
-                        <div class="filter-item">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; align-items: flex-end;">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="etudiant">Étudiant :</label>
-                            <select id="etudiant" name="etudiant">
+                            <select id="etudiant" name="etudiant" class="form-control">
                                 <option value="">Tous les étudiants</option>
                                 <?php 
-                                // Réexécuter la requête des étudiants
                                 $etudiants_result2 = $conn->query($etudiants_sql);
                                 while($etudiant = $etudiants_result2->fetch_assoc()): 
                                 ?>
@@ -145,9 +152,9 @@ $classes_result = $conn->query($classes_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="classe">Classe :</label>
-                            <select id="classe" name="classe">
+                            <select id="classe" name="classe" class="form-control">
                                 <option value="">Toutes les classes</option>
                                 <?php 
                                 $classes_result2 = $conn->query($classes_sql);
@@ -161,9 +168,9 @@ $classes_result = $conn->query($classes_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="matiere">Matière :</label>
-                            <select id="matiere" name="matiere">
+                            <select id="matiere" name="matiere" class="form-control">
                                 <option value="">Toutes les matières</option>
                                 <?php 
                                 $matieres_result2 = $conn->query($matieres_sql);
@@ -177,9 +184,9 @@ $classes_result = $conn->query($classes_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="trimestre">Trimestre :</label>
-                            <select id="trimestre" name="trimestre">
+                            <select id="trimestre" name="trimestre" class="form-control">
                                 <option value="">Tous les trimestres</option>
                                 <option value="1" <?php echo $filtre_trimestre == 1 ? 'selected' : ''; ?>>Trimestre 1</option>
                                 <option value="2" <?php echo $filtre_trimestre == 2 ? 'selected' : ''; ?>>Trimestre 2</option>
@@ -187,66 +194,66 @@ $classes_result = $conn->query($classes_sql);
                             </select>
                         </div>
                         
-                        <div class="filter-item">
-                            <button type="submit" class="btn btn-primary">Filtrer</button>
-                            <a href="consulter_resultats.php" class="btn btn-secondary">Réinitialiser</a>
+                        <div style="display: flex; gap: 10px; min-width: 180px;">
+                            <button type="submit" class="btn btn-primary" style="flex: 1;">Filtrer</button>
+                            <a href="consulter_resultats.php" class="btn btn-secondary" style="flex: 1; text-align: center; line-height: 2.2rem;">Réinitialiser</a>
                         </div>
                     </div>
                 </form>
             </div>
             
             <!-- Résultats -->
-            <div class="table-container">
-                <h2>Résultats des étudiants</h2>
+            <div class="card table-container" style="margin-top: 2rem;">
+                <h2 style="margin-bottom: 1.5rem;">📋 Notes enregistrées</h2>
                 
                 <?php if (isset($resultats_result) && $resultats_result->num_rows > 0): ?>
-                <div class="filters">
-                    <input type="text" id="filterResultat" placeholder="Rechercher dans les résultats..." 
-                           class="table-filter" data-table="tableResultats">
+                <div class="filters" style="margin-bottom: 1.25rem;">
+                    <input type="text" id="filterResultat" placeholder="🔍 Filtrer rapidement par nom, matricule ou matière..." 
+                           class="table-filter" data-table="tableResultats" style="width: 100%; max-width: 400px;">
                 </div>
                 
-                <table id="tableResultats">
-                    <thead>
-                        <tr>
-                            <th>Étudiant</th>
-                            <th>Matricule</th>
-                            <th>Classe</th>
-                            <th>Matière</th>
-                            <th>Note</th>
-                            <th>Trimestre</th>
-                            <th>Professeur</th>
-                            <th>Date</th>
-                            <th>Appréciation</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($resultat = $resultats_result->fetch_assoc()): ?>
-                        <tr>
-                            <td><?php echo safe($resultat['nom_complet']); ?></td>
-                            <td><?php echo safe($resultat['matricule']); ?></td>
-                            <td><?php echo safe($resultat['classe']); ?></td>
-                            <td><?php echo safe($resultat['matiere_nom']); ?></td>
-                            <td class="<?php echo $resultat['note'] < 10 ? 'grade-low' : 
-                                               ($resultat['note'] >= 16 ? 'grade-high' : 'grade-medium'); ?>">
-                                <strong><?php echo number_format($resultat['note'], 2); ?>/20</strong>
-                            </td>
-                            <td><?php echo $resultat['trimestre']; ?></td>
-                            <td><?php echo safe($resultat['professeur_nom']); ?></td>
-                            <td><?php echo formatDate($resultat['date_ajout']); ?></td>
-                            <td><?php echo safe($resultat['appreciation']); ?></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table id="tableResultats" class="table">
+                        <thead>
+                            <tr>
+                                <th class="sortable">Étudiant</th>
+                                <th class="sortable">Matricule</th>
+                                <th class="sortable">Classe</th>
+                                <th class="sortable">Matière</th>
+                                <th class="sortable">Note</th>
+                                <th class="sortable">Trimestre</th>
+                                <th class="sortable">Professeur</th>
+                                <th class="sortable">Date</th>
+                                <th>Appréciation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while($resultat = $resultats_result->fetch_assoc()): ?>
+                            <tr>
+                                <td><strong><?php echo safe($resultat['nom_complet']); ?></strong></td>
+                                <td><code class="code"><?php echo safe($resultat['matricule']); ?></code></td>
+                                <td><span class="badge badge-info"><?php echo safe($resultat['classe']); ?></span></td>
+                                <td><?php echo safe($resultat['matiere_nom']); ?></td>
+                                <td class="<?php echo $resultat['note'] < 10 ? 'grade-low' : 
+                                                   ($resultat['note'] >= 16 ? 'grade-high' : 'grade-medium'); ?>">
+                                    <strong><?php echo number_format($resultat['note'], 2); ?>/20</strong>
+                                </td>
+                                <td>Trimestre <?php echo $resultat['trimestre']; ?></td>
+                                <td><?php echo safe($resultat['professeur_nom']); ?></td>
+                                <td><?php echo formatDate($resultat['date_ajout']); ?></td>
+                                <td style="font-style: italic; font-size: 0.9rem; color: var(--text-color);"><?php echo safe($resultat['appreciation']); ?></td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
                 
                 <!-- Statistiques -->
-                <div class="form-section">
-                    <h3>Statistiques des résultats</h3>
+                <div class="card" style="margin-top: 2.5rem; background: var(--bg-hover);">
+                    <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">📊 Statistiques des résultats affichés</h3>
                     <?php
                     // Recalculer les statistiques
-                    if (isset($resultats_result)) {
-                        $resultats_result->data_seek(0);
-                    }
+                    $resultats_result->data_seek(0);
                     $total = 0;
                     $count = 0;
                     $moyenne = 0;
@@ -254,19 +261,19 @@ $classes_result = $conn->query($classes_sql);
                     $max = 0;
                     $notes_basses = 0;
                     
-                    if (isset($resultats_result)) {
-                        while($row = $resultats_result->fetch_assoc()) {
-                            $note = floatval($row['note']);
-                            $total += $note;
-                            $count++;
-                            if ($note < $min) $min = $note;
-                            if ($note > $max) $max = $note;
-                            if ($note < 10) $notes_basses++;
-                        }
+                    while($row = $resultats_result->fetch_assoc()) {
+                        $note = floatval($row['note']);
+                        $total += $note;
+                        $count++;
+                        if ($note < $min) $min = $note;
+                        if ($note > $max) $max = $note;
+                        if ($note < 10) $notes_basses++;
                     }
                     
                     if ($count > 0) {
                         $moyenne = $total / $count;
+                    } else {
+                        $min = 0;
                     }
                     ?>
                     <div class="stats-grid">
@@ -276,41 +283,41 @@ $classes_result = $conn->query($classes_sql);
                         </div>
                         <div class="stat-card">
                             <h3>Moyenne générale</h3>
-                            <div class="stat-value"><?php echo round($moyenne, 2); ?>/20</div>
+                            <div class="stat-value" style="color: var(--primary);"><?php echo number_format($moyenne, 2); ?>/20</div>
                         </div>
                         <div class="stat-card">
                             <h3>Note minimale</h3>
-                            <div class="stat-value"><?php echo round($min, 2); ?>/20</div>
+                            <div class="stat-value" style="color: var(--danger);"><?php echo number_format($min, 2); ?>/20</div>
                         </div>
                         <div class="stat-card">
                             <h3>Note maximale</h3>
-                            <div class="stat-value"><?php echo round($max, 2); ?>/20</div>
+                            <div class="stat-value" style="color: var(--success);"><?php echo number_format($max, 2); ?>/20</div>
                         </div>
                         <div class="stat-card">
-                            <h3>Notes < 10</h3>
+                            <h3>Échecs (Note < 10)</h3>
                             <div class="stat-value"><?php echo $notes_basses; ?></div>
-                            <small><?php echo $count > 0 ? round(($notes_basses / $count) * 100, 1) : 0; ?>%</small>
+                            <small style="font-weight: bold; color: var(--danger);"><?php echo $count > 0 ? round(($notes_basses / $count) * 100, 1) : 0; ?>% de la sélection</small>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Actions -->
-                <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-                    <button onclick="exportToCSV('tableResultats', 'resultats.csv')" 
+                <div class="no-print" style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap; justify-content: flex-end;">
+                    <button onclick="exportToCSV('tableResultats', 'resultats_scolaires.csv')" 
                             class="btn btn-success">
-                        Exporter en CSV
+                        📥 Exporter en CSV
                     </button>
                     <button onclick="exportToPDF('tableResultats', 'Résultats scolaires')" 
                             class="btn btn-warning">
-                        Exporter en PDF
+                        🖨️ Exporter en PDF d'impression
                     </button>
                     <button onclick="window.print()" class="btn btn-secondary">
-                        Imprimer
+                        🖨️ Imprimer la page
                     </button>
                 </div>
                 
                 <?php else: ?>
-                <p class="no-data">Aucun résultat trouvé avec ces critères.</p>
+                <p class="no-data"><span>📊</span>Aucun résultat trouvé avec ces critères de recherche.</p>
                 <?php endif; ?>
             </div>
         </main>

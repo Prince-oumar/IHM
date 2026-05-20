@@ -56,40 +56,48 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <body>
     <div class="login-container">
         <div class="login-box">
-            <h1 class="login-title">Suivi Scolaire Intelligent</h1>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                <h1 class="login-title" style="margin: 0; text-align: left;">Suivi Scolaire Intelligent</h1>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème" style="flex-shrink: 0;">🌓</button>
+            </div>
             <h2>Connexion</h2>
             
             <?php if ($error): ?>
-                <div class="error-message"><?php echo $error; ?></div>
+                <div class="alert alert-danger" style="text-align: left; margin-bottom: 1.5rem;">
+                    <span class="alert-icon">⚠️</span>
+                    <span class="alert-text"><?php echo $error; ?></span>
+                </div>
             <?php endif; ?>
             
-            <form method="POST" action="">
-                <div class="form-group">
-                    <label for="email">Email :</label>
-                    <input type="email" id="email" name="email" required 
+            <form method="POST" action="" class="form-validated" needs-validation>
+                <div class="form-group" style="text-align: left;">
+                    <label for="email">Email <span class="required">*</span> :</label>
+                    <input type="email" id="email" name="email" class="form-control" required 
                            placeholder="votre@email.com">
                 </div>
                 
-                <div class="form-group">
-                    <label for="password">Mot de passe :</label>
-                    <input type="password" id="password" name="password" required 
+                <div class="form-group" style="text-align: left;">
+                    <label for="password">Mot de passe <span class="required">*</span> :</label>
+                    <input type="password" id="password" name="password" class="form-control" required 
                            placeholder="Votre mot de passe">
                 </div>
                 
-                <button type="submit" class="btn btn-primary btn-block">
-                    Se connecter
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">
+                    🔑 Se connecter
                 </button>
             </form>
             
             <div class="login-footer">
                 <p>Système de suivi scolaire adapté aux zones rurales</p>
-                <p class="demo-info">
-                    <strong>Démo :</strong><br>
-                    Admin: admin@ecole.mr / admin123<br>
-                    Professeur: fatima@ecole.mr / prof123
-                </p>
+                <div class="demo-info">
+                    <strong>Utilisateurs de Démo :</strong><br>
+                    👑 <strong>Admin:</strong> <code>admin@ecole.mr</code> / <code>admin123</code><br>
+                    👨‍🏫 <strong>Professeur:</strong> <code>fatima@ecole.mr</code> / <code>prof123</code>
+                </div>
             </div>
         </div>
     </div>
+    
+    <script src="js/script.js"></script>
 </body>
 </html>

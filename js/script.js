@@ -1,471 +1,129 @@
 /**
- * Script principal pour le système de suivi scolaire
+ * ==========================================================================
+ * SCRIPT PRINCIPAL - LOGIQUE ERGONOMIQUE ET DYNAMIQUE (SCAPIN & BASTIEN)
+ * ==========================================================================
  */
 
-// Fonction pour initialiser le système
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Système de suivi scolaire initialisé');
+    console.log('Espace de Suivi Scolaire Ergonomique Initialisé');
     
-    // Initialiser les tooltips
+    // Initialiser les composants
+    checkDarkMode();
     initTooltips();
-    
-    // Initialiser les confirmations de suppression
-    initDeleteConfirmations();
-    
-    // Initialiser la validation des formulaires
     initFormValidation();
-    
-    // Initialiser la détection de connexion
+    initDeleteConfirmations();
     initConnectionDetection();
-    
-    // Initialiser les filtres de table
+    initTableSorting();
     initTableFilters();
+    initNotesValidation();
 });
 
 /**
- * Initialiser les tooltips
+ * 1. COMPOSANT DE CONFIRMATION PERSONNALISÉ & ERGONOMIQUE (Contrôle Explicite)
+ * Remplaçant le confirm() natif bloquant et peu esthétique du navigateur.
  */
-function initTooltips() {
-    const tooltips = document.querySelectorAll('[title]');
-    tooltips.forEach(element => {
-        element.addEventListener('mouseenter', function(e) {
-            // Créer l'infobulle
-            const tooltip = document.createElement('div');
-            tooltip.className = 'tooltip';
-            tooltip.textContent = this.title;
-            
-            // Positionner l'infobulle
-            const rect = this.getBoundingClientRect();
-            tooltip.style.position = 'absolute';
-            tooltip.style.top = (rect.top - 40) + 'px';
-            tooltip.style.left = rect.left + 'px';
-            tooltip.style.zIndex = '1000';
-            
-            // Style de l'infobulle
-            tooltip.style.background = '#333';
-            tooltip.style.color = 'white';
-            tooltip.style.padding = '5px 10px';
-            tooltip.style.borderRadius = '4px';
-            tooltip.style.fontSize = '12px';
-            
-            document.body.appendChild(tooltip);
-            
-            // Supprimer l'infobulle quand la souris quitte
-            this.addEventListener('mouseleave', function() {
-                tooltip.remove();
-            });
-        });
-    });
-}
+function customConfirm(title, message, icon = '❓') {
+    return new Promise((resolve) => {
+        // Supprimer un ancien modal si existant
+        const oldModal = document.getElementById('custom-confirm-modal');
+        if (oldModal) oldModal.remove();
 
-/**
- * Initialiser les confirmations de suppression
- */
-function initDeleteConfirmations() {
-    const deleteLinks = document.querySelectorAll('a[href*="supprimer"], .btn-danger[onclick*="confirm"]');
-    
-    deleteLinks.forEach(link => {
-        // Si le lien n'a pas déjà un gestionnaire onclick
-        if (!link.onclick) {
-            link.addEventListener('click', function(e) {
-                if (!confirm('Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.')) {
-                    e.preventDefault();
-                    return false;
-                }
-            });
-        }
-    });
-}
+        // Créer les éléments du modal
+        const modal = document.createElement('div');
+        modal.id = 'custom-confirm-modal';
+        modal.className = 'custom-confirm-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
 
-/**
- * Initialiser la validation des formulaires
- */
-function initFormValidation() {
-    const forms = document.querySelectorAll('form[needs-validation]');
-    
-    forms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            let isValid = true;
-            const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
-            
-            inputs.forEach(input => {
-                // Réinitialiser le style d'erreur
-                input.classList.remove('error');
-                
-                if (!input.value.trim()) {
-                    isValid = false;
-                    input.classList.add('error');
-                    
-                    // Ajouter un message d'erreur
-                    if (!input.nextElementSibling || !input.nextElementSibling.classList.contains('error-message')) {
-                        const errorMsg = document.createElement('div');
-                        errorMsg.className = 'error-message';
-                        errorMsg.textContent = 'Ce champ est obligatoire';
-                        errorMsg.style.color = '#e74c3c';
-                        errorMsg.style.fontSize = '0.875rem';
-                        errorMsg.style.marginTop = '0.25rem';
-                        input.parentNode.insertBefore(errorMsg, input.nextSibling);
-                    }
-                } else {
-                    // Supprimer le message d'erreur s'il existe
-                    const errorMsg = input.nextElementSibling;
-                    if (errorMsg && errorMsg.classList.contains('error-message')) {
-                        errorMsg.remove();
-                    }
-                }
-            });
-            
-            if (!isValid) {
-                e.preventDefault();
-                alert('Veuillez remplir tous les champs obligatoires.');
-            }
-        });
-    });
-}
-
-/**
- * Détection de la connexion internet
- */
-function initConnectionDetection() {
-    // Vérifier l'état initial
-    if (!navigator.onLine) {
-        showOfflineWarning();
-    }
-    
-    // Écouter les changements de connexion
-    window.addEventListener('online', function() {
-        hideOfflineWarning();
-        showNotification('Connexion rétablie', 'success');
-        synchroniserDonneesHorsLigne();
-    });
-    
-    window.addEventListener('offline', function() {
-        showOfflineWarning();
-        showNotification('Mode hors ligne activé', 'warning');
-    });
-}
-
-/**
- * Afficher l'avertissement hors ligne
- */
-function showOfflineWarning() {
-    // Créer la bannière si elle n'existe pas
-    if (!document.getElementById('offline-warning')) {
-        const warning = document.createElement('div');
-        warning.id = 'offline-warning';
-        warning.innerHTML = `
-            <div style="background: #f39c12; color: white; padding: 10px; text-align: center;">
-                ⚠️ Mode hors ligne - Les données seront sauvegardées localement
+        modal.innerHTML = `
+            <div class="custom-confirm-content">
+                <span class="custom-confirm-icon" aria-hidden="true">${icon}</span>
+                <h3 class="custom-confirm-title">${title}</h3>
+                <p class="custom-confirm-message">${message}</p>
+                <div class="custom-confirm-buttons">
+                    <button class="btn btn-secondary" id="confirm-cancel">Annuler</button>
+                    <button class="btn btn-danger" id="confirm-ok">Confirmer</button>
+                </div>
             </div>
         `;
-        document.body.insertBefore(warning, document.body.firstChild);
-    }
-}
 
-/**
- * Masquer l'avertissement hors ligne
- */
-function hideOfflineWarning() {
-    const warning = document.getElementById('offline-warning');
-    if (warning) {
-        warning.remove();
-    }
-}
+        document.body.appendChild(modal);
 
-/**
- * Synchroniser les données hors ligne
- */
-function synchroniserDonneesHorsLigne() {
-    // Récupérer les données sauvegardées localement
-    const donneesHorsLigne = localStorage.getItem('donnees_hors_ligne');
-    
-    if (donneesHorsLigne) {
-        try {
-            const donnees = JSON.parse(donneesHorsLigne);
-            
-            // Envoyer les données au serveur
-            fetch('/api/synchroniser', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(donnees)
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Vider le stockage local
-                    localStorage.removeItem('donnees_hors_ligne');
-                    showNotification('Synchronisation réussie', 'success');
-                }
-            })
-            .catch(error => {
-                console.error('Erreur de synchronisation:', error);
-            });
-            
-        } catch (error) {
-            console.error('Erreur lors du traitement des données:', error);
-        }
-    }
-}
+        // Forcer le reflow pour l'animation d'entrée
+        modal.offsetHeight;
+        modal.classList.add('active');
 
-/**
- * Afficher une notification
- */
-function showNotification(message, type = 'info') {
-    // Créer la notification
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-        <div>${message}</div>
-        <button onclick="this.parentElement.remove()">&times;</button>
-    `;
-    
-    // Style de la notification
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 1rem;
-        background: ${type === 'success' ? '#27ae60' : 
-                    type === 'error' ? '#e74c3c' : 
-                    type === 'warning' ? '#f39c12' : '#3498db'};
-        color: white;
-        border-radius: 4px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-        z-index: 10000;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        min-width: 300px;
-        animation: slideIn 0.3s ease-out;
-    `;
-    
-    // Style du bouton de fermeture
-    notification.querySelector('button').style.cssText = `
-        background: none;
-        border: none;
-        color: white;
-        font-size: 1.5rem;
-        cursor: pointer;
-        padding: 0 0.5rem;
-    `;
-    
-    // Ajouter l'animation
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-    `;
-    document.head.appendChild(style);
-    
-    // Ajouter la notification au document
-    document.body.appendChild(notification);
-    
-    // Supprimer automatiquement après 5 secondes
-    setTimeout(() => {
-        if (notification.parentElement) {
-            notification.remove();
-        }
-    }, 5000);
-}
+        // Gestionnaires d'événements
+        const btnOk = modal.querySelector('#confirm-ok');
+        const btnCancel = modal.querySelector('#confirm-cancel');
 
-/**
- * Initialiser les filtres de table
- */
-function initTableFilters() {
-    const filterInputs = document.querySelectorAll('.table-filter');
-    
-    filterInputs.forEach(input => {
-        input.addEventListener('keyup', function() {
-            const filterValue = this.value.toLowerCase();
-            const tableId = this.getAttribute('data-table');
-            const table = document.getElementById(tableId);
-            
-            if (table) {
-                const rows = table.querySelectorAll('tbody tr');
-                
-                rows.forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = text.includes(filterValue) ? '' : 'none';
-                });
-            }
-        });
-    });
-}
-
-/**
- * Exporter un tableau en CSV
- */
-function exportToCSV(tableId, filename = 'export.csv') {
-    const table = document.getElementById(tableId);
-    
-    if (!table) {
-        showNotification('Tableau non trouvé', 'error');
-        return;
-    }
-    
-    let csv = [];
-    const rows = table.querySelectorAll('tr');
-    
-    rows.forEach(row => {
-        const rowData = [];
-        const cells = row.querySelectorAll('th, td');
-        
-        cells.forEach(cell => {
-            // Exclure les cellules avec des boutons
-            if (!cell.querySelector('button') && !cell.querySelector('a.btn')) {
-                let cellText = cell.textContent.trim();
-                
-                // Échapper les guillemets
-                cellText = cellText.replace(/"/g, '""');
-                
-                // Mettre entre guillemets si nécessaire
-                if (cellText.includes(',') || cellText.includes('"') || cellText.includes('\n')) {
-                    cellText = `"${cellText}"`;
-                }
-                
-                rowData.push(cellText);
-            }
-        });
-        
-        if (rowData.length > 0) {
-            csv.push(rowData.join(','));
-        }
-    });
-    
-    if (csv.length === 0) {
-        showNotification('Aucune donnée à exporter', 'warning');
-        return;
-    }
-    
-    const csvContent = csv.join('\n');
-    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.display = 'none';
-    
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    
-    showNotification('Export CSV terminé', 'success');
-}
-
-/**
- * Exporter un tableau en PDF - CORRIGÉ
- */
-function exportToPDF(tableId, title = 'Export') {
-    const table = document.getElementById(tableId);
-    
-    if (!table) {
-        showNotification('Tableau non trouvé', 'error');
-        return;
-    }
-    
-    try {
-        // Ouvrir une nouvelle fenêtre avec le tableau
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) {
-            showNotification('Veuillez autoriser les popups pour l\'export PDF', 'warning');
-            return;
-        }
-        
-        printWindow.document.write(`
-            <!DOCTYPE html>
-            <html>
-                <head>
-                    <title>${title}</title>
-                    <meta charset="UTF-8">
-                    <style>
-                        body { font-family: Arial, sans-serif; margin: 20px; }
-                        h1 { color: #2c3e50; }
-                        .date { color: #7f8c8d; margin-bottom: 20px; }
-                        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                        th { background-color: #4a6491; color: white; }
-                        tr:nth-child(even) { background-color: #f9f9f9; }
-                        .no-print { display: none; }
-                        @media print {
-                            .no-print { display: none; }
-                            button { display: none; }
-                        }
-                    </style>
-                </head>
-                <body>
-                    <h1>${title}</h1>
-                    <div class="date">Exporté le ${new Date().toLocaleDateString('fr-FR')}</div>
-                    ${table.outerHTML}
-                    <script>
-                        window.onload = function() {
-                            setTimeout(function() {
-                                window.print();
-                                setTimeout(function() { window.close(); }, 1000);
-                            }, 500);
-                        }
-                    </script>
-                </body>
-            </html>
-        `);
-        printWindow.document.close();
-        showNotification('Préparation du PDF...', 'info');
-    } catch (error) {
-        console.error('Erreur export PDF:', error);
-        showNotification('Erreur lors de l\'export PDF', 'error');
-    }
-}
-
-/**
- * Calculer des statistiques sur un tableau de notes
- */
-function calculerStatistiquesNotes(notes) {
-    if (!notes || notes.length === 0) {
-        return {
-            moyenne: 0,
-            min: 0,
-            max: 0,
-            total: 0
+        const cleanupAndResolve = (result) => {
+            modal.classList.remove('active');
+            setTimeout(() => {
+                modal.remove();
+            }, 300);
+            resolve(result);
         };
-    }
-    
-    const somme = notes.reduce((a, b) => a + b, 0);
-    const moyenne = somme / notes.length;
-    const min = Math.min(...notes);
-    const max = Math.max(...notes);
-    
-    return {
-        moyenne: moyenne.toFixed(2),
-        min: min.toFixed(2),
-        max: max.toFixed(2),
-        total: notes.length
-    };
-}
 
-/**
- * Formater une date
- */
-function formatDate(dateString, format = 'fr-FR') {
-    if (!dateString) return '';
-    try {
-        const date = new Date(dateString);
-        return date.toLocaleDateString(format, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
+        btnOk.addEventListener('click', () => cleanupAndResolve(true));
+        btnCancel.addEventListener('click', () => cleanupAndResolve(false));
+
+        // Fermeture sur clic extérieur ou touche Echap
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) cleanupAndResolve(false);
         });
-    } catch (error) {
-        return dateString;
-    }
+
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') {
+                document.removeEventListener('keydown', handleEscape);
+                cleanupAndResolve(false);
+            }
+        };
+        document.addEventListener('keydown', handleEscape);
+    });
 }
 
 /**
- * Gérer le mode sombre/clair
+ * Intercepter tous les liens de suppression et actions à risque
+ */
+function initDeleteConfirmations() {
+    document.body.addEventListener('click', async function(e) {
+        const deleteTrigger = e.target.closest('a[href*="supprimer"], .btn-danger[onclick*="confirm"], .confirm-action');
+        if (deleteTrigger) {
+            // Empêcher l'action par défaut immédiate
+            e.preventDefault();
+            e.stopPropagation();
+
+            const actionText = deleteTrigger.getAttribute('data-confirm-text') || 'Voulez-vous vraiment supprimer cet élément ?';
+            const actionTitle = deleteTrigger.getAttribute('data-confirm-title') || 'Confirmation de suppression';
+            const actionIcon = deleteTrigger.getAttribute('data-confirm-icon') || '🗑️';
+
+            const confirmed = await customConfirm(actionTitle, actionText, actionIcon);
+            if (confirmed) {
+                // Si c'est un lien standard, on redirige
+                if (deleteTrigger.tagName === 'A' && deleteTrigger.href) {
+                    window.location.href = deleteTrigger.href;
+                } 
+                // Si c'est un bouton de formulaire, on soumet le formulaire parent
+                else {
+                    const form = deleteTrigger.closest('form');
+                    if (form) {
+                        form.submit();
+                    } else {
+                        // Sinon on évalue le script inline s'il y a un onclick
+                        const onclick = deleteTrigger.getAttribute('onclick');
+                        if (onclick && !onclick.includes('confirm')) {
+                            eval(onclick);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+/**
+ * 2. GESTION DU MODE SOMBRE / CLAIR (Adaptabilité & Confort visuel)
  */
 function toggleDarkMode() {
     const body = document.body;
@@ -474,33 +132,253 @@ function toggleDarkMode() {
     if (isDark) {
         body.classList.remove('dark-mode');
         localStorage.setItem('darkMode', 'false');
-        showNotification('Mode clair activé', 'info');
+        showNotification('Mode clair activé ☀️', 'info');
     } else {
         body.classList.add('dark-mode');
         localStorage.setItem('darkMode', 'true');
-        showNotification('Mode sombre activé', 'info');
+        showNotification('Mode sombre activé 🌙', 'info');
     }
 }
 
-/**
- * Vérifier et appliquer le mode sombre
- */
 function checkDarkMode() {
     const darkMode = localStorage.getItem('darkMode');
-    
     if (darkMode === 'true') {
         document.body.classList.add('dark-mode');
     }
 }
 
 /**
- * Filtrer les évaluations par type
+ * 3. VALIDATION INTERACTIVE DE FORMULAIRE AVEC INJECTION DE BULLES D'ERREURS DYNAMIQUES
+ * (Protection contre les erreurs & Qualité des messages d'erreur)
+ */
+function initFormValidation() {
+    const forms = document.querySelectorAll('form.form-validated, form[needs-validation]');
+    
+    forms.forEach(form => {
+        // Désactiver la validation native par défaut
+        form.setAttribute('novalidate', 'true');
+        
+        form.addEventListener('submit', function(e) {
+            let formIsValid = true;
+            const requiredFields = form.querySelectorAll('input[required], select[required], textarea[required]');
+            
+            requiredFields.forEach(field => {
+                // Supprimer les bulles d'erreur existantes
+                const parent = field.closest('.form-group') || field.parentNode;
+                const existingFeedback = parent.querySelector('.invalid-feedback');
+                if (existingFeedback) existingFeedback.remove();
+                field.classList.remove('is-invalid', 'is-valid');
+                
+                let fieldIsValid = true;
+                let errorMsg = 'Ce champ est obligatoire.';
+                
+                // Vérifier la vacuité
+                if (!field.value.trim()) {
+                    fieldIsValid = false;
+                } else {
+                    // Validations de format spécifiques
+                    if (field.type === 'email') {
+                        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                        if (!emailRegex.test(field.value.trim())) {
+                            fieldIsValid = false;
+                            errorMsg = 'Format de messagerie électronique invalide (ex: nom@domaine.com).';
+                        }
+                    } else if (field.id === 'telephone') {
+                        const telRegex = /^[0-9\s\-\+\(\)]{8,15}$/;
+                        if (!telRegex.test(field.value.trim())) {
+                            fieldIsValid = false;
+                            errorMsg = 'Numéro de téléphone invalide (8 chiffres minimum).';
+                        }
+                    }
+                }
+                
+                if (!fieldIsValid) {
+                    formIsValid = false;
+                    field.classList.add('is-invalid');
+                    
+                    // Création de la bulle d'erreur ergonomique
+                    const feedback = document.createElement('div');
+                    feedback.className = 'invalid-feedback';
+                    feedback.innerHTML = `⚠️ ${errorMsg}`;
+                    parent.appendChild(feedback);
+                } else {
+                    field.classList.add('is-valid');
+                }
+            });
+            
+            if (!formIsValid) {
+                e.preventDefault();
+                e.stopPropagation();
+                showNotification('Veuillez corriger les erreurs de saisie.', 'danger');
+                
+                // Focus sur le premier champ invalide
+                const firstInvalid = form.querySelector('.is-invalid');
+                if (firstInvalid) firstInvalid.focus();
+            }
+        });
+    });
+}
+
+/**
+ * Validation et limitation des notes (0 à 20) en direct
+ */
+function initNotesValidation() {
+    document.body.addEventListener('input', function(e) {
+        if (e.target.type === 'number' && (e.target.name === 'note' || e.target.id === 'note')) {
+            const input = e.target;
+            let val = parseFloat(input.value);
+            
+            const parent = input.closest('.form-group') || input.parentNode;
+            const existingFeedback = parent.querySelector('.invalid-feedback');
+            if (existingFeedback) existingFeedback.remove();
+            input.classList.remove('is-invalid');
+            
+            if (!isNaN(val)) {
+                if (val < 0) {
+                    input.value = 0;
+                    showFeedback(input, 'La note ne peut pas être inférieure à 0.');
+                } else if (val > 20) {
+                    input.value = 20;
+                    showFeedback(input, 'La note maximale est de 20/20.');
+                }
+            }
+        }
+    });
+
+    function showFeedback(input, message) {
+        input.classList.add('is-invalid');
+        const parent = input.closest('.form-group') || input.parentNode;
+        const feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        feedback.innerHTML = `⚠️ ${message}`;
+        parent.appendChild(feedback);
+    }
+}
+
+/**
+ * 4. TRI INTERACTIF DES COLONNES DE TABLEAUX (Adaptabilité & Flexibilité)
+ */
+function initTableSorting() {
+    const headers = document.querySelectorAll('th.sortable');
+    
+    headers.forEach(header => {
+        header.addEventListener('click', function() {
+            const table = this.closest('table');
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            const colIndex = Array.from(this.parentNode.children).indexOf(this);
+            const isAsc = this.classList.contains('sort-asc');
+            
+            // Réinitialiser les icônes de tri
+            this.parentNode.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+            
+            // Déterminer la nouvelle direction
+            const direction = isAsc ? -1 : 1;
+            this.classList.add(isAsc ? 'sort-desc' : 'sort-asc');
+            
+            // Trier les lignes
+            rows.sort((a, b) => {
+                const cellA = a.children[colIndex].textContent.trim();
+                const cellB = b.children[colIndex].textContent.trim();
+                
+                // Détecter si numérique
+                const valA = parseFloat(cellA.replace('/20', '').replace(',', '.'));
+                const valB = parseFloat(cellB.replace('/20', '').replace(',', '.'));
+                
+                if (!isNaN(valA) && !isNaN(valB)) {
+                    return (valA - valB) * direction;
+                }
+                
+                return cellA.localeCompare(cellB, 'fr', { sensitivity: 'base' }) * direction;
+            });
+            
+            // Réinjecter les lignes triées
+            tbody.append(...rows);
+        });
+    });
+}
+
+/**
+ * 5. RECHERCHE INSTANTANÉE MULTI-CRITÈRE (Charge de Travail réduite)
+ */
+function initTableFilters() {
+    // 1. Filtrage sur table simple (ex: résultats, alertes)
+    document.body.addEventListener('keyup', function(e) {
+        if (e.target.classList.contains('table-filter') || e.target.id === 'filterResultat') {
+            const input = e.target;
+            const filterValue = input.value.toLowerCase().trim();
+            const tableId = input.getAttribute('data-table') || 'resultatsTable';
+            const table = document.getElementById(tableId);
+            
+            if (table) {
+                const rows = table.querySelectorAll('tbody tr');
+                let foundAny = false;
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    const isMatch = text.includes(filterValue);
+                    row.style.display = isMatch ? '' : 'none';
+                    if (isMatch) foundAny = true;
+                });
+
+                // Gérer le message "Aucun élément trouvé"
+                let noDataRow = table.querySelector('.no-matching-data');
+                if (!foundAny && filterValue !== '') {
+                    if (!noDataRow) {
+                        const colsCount = table.querySelectorAll('thead th').length;
+                        noDataRow = document.createElement('tr');
+                        noDataRow.className = 'no-matching-data';
+                        noDataRow.innerHTML = `<td colspan="${colsCount}" class="text-center no-data"><span>🔍</span>Aucun élément ne correspond à votre recherche.</td>`;
+                        table.querySelector('tbody').appendChild(noDataRow);
+                    }
+                } else if (noDataRow) {
+                    noDataRow.remove();
+                }
+            }
+        }
+    });
+
+    // 2. Filtrage global sur "Mes Classes" (Recherche élève masquant les classes vides)
+    const globalSearch = document.getElementById('globalStudentSearch');
+    if (globalSearch) {
+        globalSearch.addEventListener('input', function() {
+            const query = this.value.toLowerCase().trim();
+            const classSections = document.querySelectorAll('.class-section');
+            
+            classSections.forEach(section => {
+                const rows = section.querySelectorAll('tbody tr');
+                let visibleRowsCount = 0;
+                
+                rows.forEach(row => {
+                    const studentName = row.children[1].textContent.toLowerCase();
+                    const matricule = row.children[0].textContent.toLowerCase();
+                    const isMatch = studentName.includes(query) || matricule.includes(query);
+                    
+                    row.style.display = isMatch ? '' : 'none';
+                    if (isMatch) visibleRowsCount++;
+                });
+                
+                // Masquer/Afficher le bloc entier de la classe selon la présence d'élèves correspondants
+                if (visibleRowsCount === 0 && query !== '') {
+                    section.style.display = 'none';
+                } else {
+                    section.style.display = '';
+                }
+            });
+        });
+    }
+}
+
+/**
+ * Filtrage des évaluations par type d'évaluation (absences, perturbations, remarques)
  */
 function filterEvaluations() {
-    const filterType = document.getElementById('filterType');
-    if (!filterType) return;
+    const filterSelect = document.getElementById('filterType');
+    if (!filterSelect) return;
     
-    const type = filterType.value;
+    const type = filterSelect.value;
     const rows = document.querySelectorAll('#evaluationsTable tbody tr');
     
     rows.forEach(row => {
@@ -513,11 +391,250 @@ function filterEvaluations() {
 }
 
 /**
- * Confirmation pour action globale
+ * 6. NOTIFICATIONS ET TOASTS PREMIUM
  */
-function confirmGlobalAction(message) {
-    return confirm(message || 'Êtes-vous sûr de vouloir effectuer cette action ?');
+function showNotification(message, type = 'info') {
+    const container = document.getElementById('notification-container') || createNotificationContainer();
+    
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} fade-in`;
+    toast.style.margin = '0';
+    toast.style.boxShadow = 'var(--shadow-lg)';
+    toast.style.width = '320px';
+    
+    const icons = {
+        success: '✅',
+        danger: '❌',
+        warning: '⚠️',
+        info: 'ℹ️'
+    };
+    
+    toast.innerHTML = `
+        <span class="alert-icon">${icons[type] || 'ℹ️'}</span>
+        <span class="alert-text">${message}</span>
+        <button type="button" class="alert-close">&times;</button>
+    `;
+    
+    container.appendChild(toast);
+    
+    // Fermeture manuelle
+    toast.querySelector('.alert-close').addEventListener('click', () => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    });
+    
+    // Fermeture automatique après 4s
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }
+    }, 4000);
 }
 
-// Appliquer le mode sombre au chargement
-checkDarkMode();
+function createNotificationContainer() {
+    const container = document.createElement('div');
+    container.id = 'notification-container';
+    container.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        z-index: 10001;
+    `;
+    document.body.appendChild(container);
+    return container;
+}
+
+/**
+ * 7. INFOBULLES CONTEXTUELLES AMELIORÉES (Prompting)
+ */
+function initTooltips() {
+    const tooltips = document.querySelectorAll('[title]');
+    tooltips.forEach(element => {
+        element.addEventListener('mouseenter', function(e) {
+            if (!this.title.trim()) return;
+            
+            const text = this.title;
+            this.setAttribute('data-tooltip', text);
+            this.title = ''; // Supprimer le title natif pour éviter le doublon
+            
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip-bubble';
+            tooltip.textContent = text;
+            
+            // Style direct
+            tooltip.style.cssText = `
+                position: absolute;
+                background: #0f172a;
+                color: #fff;
+                padding: 0.4rem 0.8rem;
+                border-radius: var(--radius-sm);
+                font-size: 0.75rem;
+                font-weight: 500;
+                z-index: 9999;
+                pointer-events: none;
+                box-shadow: var(--shadow-md);
+                opacity: 0;
+                transition: opacity 0.2s ease;
+                white-space: nowrap;
+            `;
+            
+            document.body.appendChild(tooltip);
+            
+            // Positionnement
+            const rect = this.getBoundingClientRect();
+            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            
+            tooltip.style.left = (rect.left + scrollLeft + (rect.width / 2) - (tooltip.offsetWidth / 2)) + 'px';
+            tooltip.style.top = (rect.top + scrollTop - tooltip.offsetHeight - 8) + 'px';
+            
+            tooltip.style.opacity = '1';
+            
+            const handleLeave = () => {
+                tooltip.style.opacity = '0';
+                setTimeout(() => tooltip.remove(), 200);
+                this.title = text; // Rétablir le title
+                this.removeEventListener('mouseleave', handleLeave);
+            };
+            
+            this.addEventListener('mouseleave', handleLeave);
+        });
+    });
+}
+
+/**
+ * 8. DETECTION ET SUPPORT HORS LIGNE FLUIDE (Adaptabilité)
+ */
+function initConnectionDetection() {
+    if (!navigator.onLine) {
+        showOfflineWarning();
+    }
+    
+    window.addEventListener('online', function() {
+        hideOfflineWarning();
+        showNotification('Votre connexion internet a été rétablie. 📶', 'success');
+    });
+    
+    window.addEventListener('offline', function() {
+        showOfflineWarning();
+        showNotification('Connexion perdue. Passage en mode hors ligne. 💾', 'warning');
+    });
+}
+
+function showOfflineWarning() {
+    let warning = document.getElementById('offline-warning');
+    if (!warning) {
+        warning = document.createElement('div');
+        warning.id = 'offline-warning';
+        warning.style.cssText = `
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--warning);
+            color: #fff;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            z-index: 9999;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+            animation: slideDownIn 0.3s ease-out;
+        `;
+        warning.innerHTML = `⚠️ Mode hors ligne actif - Vos modifications sont temporairement sauvegardées dans le navigateur.`;
+        document.body.appendChild(warning);
+    }
+}
+
+function hideOfflineWarning() {
+    const warning = document.getElementById('offline-warning');
+    if (warning) warning.remove();
+}
+
+/**
+ * EXPORT DE DONNÉES EN CSV ET PDF
+ */
+function exportToCSV(tableId, filename = 'export_seminaire.csv') {
+    const table = document.getElementById(tableId);
+    if (!table) return showNotification('Tableau introuvable', 'danger');
+    
+    let csv = [];
+    const rows = table.querySelectorAll('tr');
+    
+    rows.forEach(row => {
+        const rowData = [];
+        const cells = row.querySelectorAll('th, td');
+        
+        cells.forEach(cell => {
+            // Exclure les boutons et actions pour le CSV
+            if (!cell.querySelector('button') && !cell.classList.contains('no-print') && !cell.querySelector('a.btn')) {
+                let text = cell.textContent.trim().replace(/"/g, '""');
+                rowData.push(`"${text}"`);
+            }
+        });
+        
+        if (rowData.length > 0) csv.push(rowData.join(';'));
+    });
+    
+    const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    showNotification('Exportation CSV réussie ! 📊', 'success');
+}
+
+function exportToPDF(tableId, title = 'Export de données') {
+    const table = document.getElementById(tableId);
+    if (!table) return showNotification('Tableau introuvable', 'danger');
+    
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return showNotification('Veuillez autoriser les fenêtres pop-up.', 'warning');
+    
+    // Cloner la table en supprimant les colonnes d'action
+    const tableClone = table.cloneNode(true);
+    tableClone.querySelectorAll('.no-print, th:last-child, td:last-child').forEach(el => el.remove());
+    
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="fr">
+        <head>
+            <title>${title}</title>
+            <meta charset="UTF-8">
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 2rem; color: #333; }
+                h1 { color: #1e1b4b; border-bottom: 2px solid #4f46e5; padding-bottom: 0.5rem; }
+                .meta { font-size: 0.85rem; color: #666; margin-bottom: 2rem; }
+                table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+                th, td { border: 1px solid #cbd5e1; padding: 0.75rem; text-align: left; }
+                th { background-color: #f1f5f9; font-weight: bold; }
+                tr:nth-child(even) { background-color: #f8fafc; }
+            </style>
+        </head>
+        <body>
+            <h1>${title}</h1>
+            <div class="meta">Exporté le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</div>
+            ${tableClone.outerHTML}
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(() => window.close(), 500);
+                }
+            </script>
+        </body>
+        </html>
+    `);
+    
+    printWindow.document.close();
+    showNotification('Génération du fichier d\'impression... 🖨️', 'info');
+}

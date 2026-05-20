@@ -45,152 +45,177 @@ $resultats_result = $conn->query($resultats_sql);
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Administration</h2>
+                <span class="sidebar-logo" aria-hidden="true">🏫</span>
+                <h2>Scolarité Pro</h2>
                 <p><?php echo safe($_SESSION['user_name']); ?></p>
+                <small><?php echo translateRole($_SESSION['user_role']); ?></small>
             </div>
             
             <nav class="sidebar-nav">
                 <ul>
-                    <li><a href="gestion_professeurs.php">Gestion des professeurs</a></li>
-                    <li><a href="gestion_etudiants.php">Gestion des étudiants</a></li>
-                    <li><a href="consulter_resultats.php">Consulter les résultats</a></li>
-                    <li><a href="consulter_evaluations.php">Consulter les évaluations</a></li>
-                    <li><a href="alertes.php">Alertes du système</a></li>
-                    <li><a href="../logout.php">Déconnexion</a></li>
+                    <li><a href="dashboard.php" class="active">🏠 Tableau de bord</a></li>
+                    <li><a href="gestion_professeurs.php">👨‍🏫 Gestion des professeurs</a></li>
+                    <li><a href="gestion_etudiants.php">👨‍Grad Gestion des étudiants</a></li>
+                    <li><a href="consulter_resultats.php">📊 Consulter les résultats</a></li>
+                    <li><a href="consulter_evaluations.php">📝 Consulter les évaluations</a></li>
+                    <li><a href="alertes.php">⚠️ Alertes du système</a></li>
+                    <li><a href="../logout.php" class="logout-link">🚪 Déconnexion</a></li>
                 </ul>
             </nav>
         </aside>
         
         <!-- Main Content -->
-        <main class="main-content">
-            <header>
-                <h1>Tableau de bord administrateur</h1>
-                <p>Bienvenue, <?php echo safe($_SESSION['user_name']); ?> | 
-                   <small>Dernière connexion : <?php echo date('d/m/Y H:i'); ?></small></p>
+        <main class="main-content fade-in">
+            <!-- Fil d'Ariane pour le Guidage (Scapin & Bastien) -->
+            <?php echo renderBreadcrumbs([]); ?>
+            
+            <header class="page-header">
+                <div>
+                    <h1>Tableau de bord administrateur</h1>
+                    <p>Bienvenue, <?php echo safe($_SESSION['user_name']); ?> | 
+                       <small>Dernière connexion : <?php echo date('d/m/Y H:i'); ?></small></p>
+                </div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème">🌓</button>
             </header>
+            
+            <?php echo displayFlashMessage(); ?>
             
             <!-- Statistiques -->
             <div class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-icon">👨‍🎓</div>
-                    <h3>Étudiants</h3>
-                    <div class="stat-value"><?php echo $stats['etudiants']; ?></div>
-                    <a href="gestion_etudiants.php" class="btn btn-primary btn-small">Gérer</a>
+                    <div class="stat-info">
+                        <h3>Étudiants</h3>
+                        <div class="stat-value"><?php echo $stats['etudiants']; ?></div>
+                    </div>
+                    <a href="gestion_etudiants.php" class="btn btn-primary btn-small" style="margin-left: auto;">Gérer</a>
                 </div>
                 
                 <div class="stat-card">
                     <div class="stat-icon">👨‍🏫</div>
-                    <h3>Professeurs</h3>
-                    <div class="stat-value"><?php echo $stats['professeurs']; ?></div>
-                    <a href="gestion_professeurs.php" class="btn btn-primary btn-small">Gérer</a>
+                    <div class="stat-info">
+                        <h3>Professeurs</h3>
+                        <div class="stat-value"><?php echo $stats['professeurs']; ?></div>
+                    </div>
+                    <a href="gestion_professeurs.php" class="btn btn-primary btn-small" style="margin-left: auto;">Gérer</a>
                 </div>
                 
                 <div class="stat-card">
                     <div class="stat-icon">📊</div>
-                    <h3>Résultats</h3>
-                    <div class="stat-value"><?php echo $stats['resultats']; ?></div>
-                    <a href="consulter_resultats.php" class="btn btn-primary btn-small">Consulter</a>
+                    <div class="stat-info">
+                        <h3>Résultats</h3>
+                        <div class="stat-value"><?php echo $stats['resultats']; ?></div>
+                    </div>
+                    <a href="consulter_resultats.php" class="btn btn-primary btn-small" style="margin-left: auto;">Consulter</a>
                 </div>
                 
                 <div class="stat-card">
                     <div class="stat-icon">⚠️</div>
-                    <h3>Alertes</h3>
-                    <div class="stat-value"><?php echo $stats['alertes']; ?></div>
-                    <a href="alertes.php" class="btn btn-warning btn-small">Voir</a>
+                    <div class="stat-info">
+                        <h3>Alertes</h3>
+                        <div class="stat-value"><?php echo $stats['alertes']; ?></div>
+                    </div>
+                    <a href="alertes.php" class="btn btn-warning btn-small" style="margin-left: auto;">Voir</a>
                 </div>
             </div>
             
             <!-- Alertes récentes -->
-            <div class="table-container">
-                <h2>Alertes récentes</h2>
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem;">Alertes récentes du système</h2>
                 <?php if ($alertes_result->num_rows > 0): ?>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Étudiant concerné</th>
-                            <th>Message</th>
-                            <th>Date</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($alerte = $alertes_result->fetch_assoc()): ?>
-                        <tr>
-                            <td>
-                                <span class="badge 
-                                    <?php echo $alerte['type_alerte'] == 'difficulte' ? 'badge-danger' : 
-                                           ($alerte['type_alerte'] == 'absence_repetee' ? 'badge-warning' : 'badge-info'); ?>">
-                                    <?php echo safe($alerte['type_alerte']); ?>
-                                </span>
-                            </td>
-                            <td><?php echo safe($alerte['etudiant_nom']); ?></td>
-                            <td><?php echo safe($alerte['message']); ?></td>
-                            <td><?php echo formatDate($alerte['date_alerte']); ?></td>
-                            <td>
-                                <a href="alertes.php?marquer_lu=<?php echo $alerte['id']; ?>" 
-                                   class="btn btn-success btn-small">Marquer lu</a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Étudiant concerné</th>
+                                <th>Message</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while($alerte = $alertes_result->fetch_assoc()): ?>
+                            <tr>
+                                <td>
+                                    <span class="badge <?php echo $alerte['type_alerte'] == 'difficulte' ? 'badge-danger' : 
+                                               ($alerte['type_alerte'] == 'absence_repetee' ? 'badge-warning' : 
+                                               ($alerte['type_alerte'] == 'excellence' ? 'badge-success' : 'badge-info')); ?>">
+                                        <?php echo translateAlerteType($alerte['type_alerte']); ?>
+                                    </span>
+                                </td>
+                                <td><strong><?php echo safe($alerte['etudiant_nom']); ?></strong></td>
+                                <td><?php echo safe($alerte['message']); ?></td>
+                                <td><?php echo formatDate($alerte['date_alerte']); ?></td>
+                                <td>
+                                    <a href="alertes.php?marquer_lu=<?php echo $alerte['id']; ?>" 
+                                       class="btn btn-success btn-small">Marquer lu</a>
+                                </td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
                 <?php else: ?>
-                <p class="no-data">Aucune alerte pour le moment.</p>
+                <p class="no-data"><span>🎉</span>Aucune alerte pour le moment.</p>
                 <?php endif; ?>
             </div>
             
             <!-- Derniers résultats -->
-            <div class="table-container">
-                <h2>Derniers résultats enregistrés</h2>
+            <div class="card">
+                <h2 style="margin-bottom: 1.5rem;">Derniers résultats enregistrés</h2>
                 <?php if ($resultats_result->num_rows > 0): ?>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Étudiant</th>
-                            <th>Matière</th>
-                            <th>Note</th>
-                            <th>Trimestre</th>
-                            <th>Professeur</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while($resultat = $resultats_result->fetch_assoc()): ?>
-                        <tr>
-                            <td><?php echo safe($resultat['nom_complet']); ?></td>
-                            <td><?php echo safe($resultat['matiere_nom']); ?></td>
-                            <td class="<?php echo $resultat['note'] < 10 ? 'grade-low' : 
-                                               ($resultat['note'] >= 16 ? 'grade-high' : 'grade-medium'); ?>">
-                                <?php echo $resultat['note']; ?>/20
-                            </td>
-                            <td><?php echo $resultat['trimestre']; ?></td>
-                            <td><?php echo safe($resultat['professeur_nom']); ?></td>
-                            <td><?php echo formatDate($resultat['date_ajout']); ?></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Étudiant</th>
+                                <th>Matière</th>
+                                <th>Note</th>
+                                <th>Trimestre</th>
+                                <th>Professeur</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php while($resultat = $resultats_result->fetch_assoc()): ?>
+                            <tr>
+                                <td><strong><?php echo safe($resultat['nom_complet']); ?></strong></td>
+                                <td><?php echo safe($resultat['matiere_nom']); ?></td>
+                                <td>
+                                    <span class="badge <?php echo $resultat['note'] < 10 ? 'badge-danger' : 
+                                                   ($resultat['note'] >= 16 ? 'badge-success' : 'badge-info'); ?>">
+                                        <?php echo $resultat['note']; ?> / 20
+                                    </span>
+                                </td>
+                                <td>Trimestre <?php echo $resultat['trimestre']; ?></td>
+                                <td><?php echo safe($resultat['professeur_nom']); ?></td>
+                                <td><?php echo formatDate($resultat['date_ajout']); ?></td>
+                            </tr>
+                            <?php endwhile; ?>
+                        </tbody>
+                    </table>
+                </div>
                 <?php else: ?>
-                <p class="no-data">Aucun résultat enregistré.</p>
+                <p class="no-data"><span>📝</span>Aucun résultat enregistré.</p>
                 <?php endif; ?>
             </div>
             
             <!-- Actions rapides -->
             <div class="form-section">
-                <h2>Actions rapides</h2>
+                <h2 style="margin-bottom: 1.5rem;">Actions rapides</h2>
                 <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
                     <a href="gestion_etudiants.php" class="btn btn-primary">
-                        Ajouter un étudiant
+                        ➕ Ajouter un étudiant
                     </a>
                     <a href="gestion_professeurs.php" class="btn btn-primary">
-                        Ajouter un professeur
+                        ➕ Ajouter un professeur
                     </a>
                     <a href="consulter_resultats.php" class="btn btn-secondary">
-                        Exporter les résultats
+                        📊 Exporter les résultats
                     </a>
                     <a href="alertes.php" class="btn btn-warning">
-                        Gérer les alertes
+                        🔔 Gérer les alertes
                     </a>
                 </div>
             </div>

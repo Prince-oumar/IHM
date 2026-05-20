@@ -1,6 +1,6 @@
 <?php
 /**
- * Profil du professeur
+ * Profil du professeur - OPTIMISÉ ERGONOMIE (Scapin & Bastien)
  */
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
@@ -11,8 +11,6 @@ requireLogin();
 checkRole('professeur');
 
 $professeur_id = $_SESSION['user_id'];
-$message = '';
-$message_type = '';
 
 // Récupérer les informations du professeur
 $professeur_sql = "SELECT nom, email, date_creation FROM utilisateurs WHERE id = $professeur_id";
@@ -34,29 +32,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['modifier_profil'])) {
     $check_result = $conn->query($check_sql);
     
     if ($check_result->num_rows > 0) {
-        $message = "Cet email est déjà utilisé par un autre compte.";
-        $message_type = 'error';
+        redirectWithMessage('profil.php', 'danger', "Cet email est déjà utilisé par un autre compte.");
         $has_errors = true;
     }
     
     // Si un nouveau mot de passe est fourni
-    if (!empty($nouveau_password)) {
+    if (!empty($nouveau_password) && !$has_errors) {
         // Vérifier l'ancien mot de passe
         $password_check_sql = "SELECT mot_de_passe FROM utilisateurs WHERE id = $professeur_id";
         $password_result = $conn->query($password_check_sql);
         $password_row = $password_result->fetch_assoc();
         
         if (hash('sha256', $ancien_password) != $password_row['mot_de_passe']) {
-            $message = "L'ancien mot de passe est incorrect.";
-            $message_type = 'error';
+            redirectWithMessage('profil.php', 'danger', "L'ancien mot de passe est incorrect.");
             $has_errors = true;
         } elseif ($nouveau_password != $confirmer_password) {
-            $message = "Les nouveaux mots de passe ne correspondent pas.";
-            $message_type = 'error';
+            redirectWithMessage('profil.php', 'danger', "Les nouveaux mots de passe ne correspondent pas.");
             $has_errors = true;
         } elseif (strlen($nouveau_password) < 6) {
-            $message = "Le nouveau mot de passe doit contenir au moins 6 caractères.";
-            $message_type = 'error';
+            redirectWithMessage('profil.php', 'danger', "Le nouveau mot de passe doit contenir au moins 6 caractères.");
             $has_errors = true;
         }
     }
@@ -75,19 +69,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['modifier_profil'])) {
         $sql .= " WHERE id = $professeur_id";
         
         if ($conn->query($sql) === TRUE) {
-            $message = "Profil mis à jour avec succès.";
-            $message_type = 'success';
-            
             // Mettre à jour la session
             $_SESSION['user_name'] = $nom;
             $_SESSION['user_email'] = $email;
             
-            // Recharger les données du professeur
-            $professeur_result = $conn->query($professeur_sql);
-            $professeur = $professeur_result->fetch_assoc();
+            redirectWithMessage('profil.php', 'success', "Votre profil a été mis à jour avec succès.");
         } else {
-            $message = "Erreur lors de la mise à jour : " . $conn->error;
-            $message_type = 'error';
+            redirectWithMessage('profil.php', 'danger', "Erreur lors de la mise à jour : " . $conn->error);
         }
     }
 }
@@ -110,140 +98,197 @@ $stats = $stats_result->fetch_assoc();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mon profil</title>
+    <title>Mon profil - Espace Enseignant</title>
     <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .validation-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            font-weight: 500;
+        }
+        .validation-badge.valid {
+            color: var(--success);
+        }
+        .validation-badge.invalid {
+            color: var(--danger);
+        }
+        .security-badge {
+            background: rgba(79, 70, 229, 0.05);
+            border-left: 4px solid var(--primary);
+            padding: 0.75rem 1rem;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+    </style>
 </head>
 <body>
     <div class="dashboard-container">
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>Professeur</h2>
+                <span class="sidebar-logo" aria-hidden="true">🏫</span>
+                <h2>Espace Prof</h2>
                 <p><?php echo safe($_SESSION['user_name']); ?></p>
+                <small><?php echo translateRole($_SESSION['user_role']); ?></small>
             </div>
             
             <nav class="sidebar-nav">
                 <ul>
-                    <li><a href="dashboard.php">Tableau de bord</a></li>
-                    <li><a href="gestion_resultats.php">Gestion des résultats</a></li>
-                    <li><a href="gestion_evaluations.php">Évaluations</a></li>
-                    <li><a href="mes_classes.php">Mes classes</a></li>
-                    <li><a href="profil.php" class="active">Mon profil</a></li>
-                    <li><a href="../logout.php">Déconnexion</a></li>
+                    <li><a href="dashboard.php">🏠 Tableau de bord</a></li>
+                    <li><a href="gestion_resultats.php">📊 Gestion des résultats</a></li>
+                    <li><a href="gestion_evaluations.php">📝 Évaluations & Signalements</a></li>
+                    <li><a href="mes_classes.php">🏫 Mes classes</a></li>
+                    <li><a href="profil.php" class="active">👤 Mon profil</a></li>
+                    <li><a href="../logout.php" class="logout-link">🚪 Déconnexion</a></li>
                 </ul>
             </nav>
         </aside>
         
         <!-- Main Content -->
-        <main class="main-content">
-            <header>
-                <h1>Mon profil</h1>
-                <p>Gérez vos informations personnelles</p>
+        <main class="main-content fade-in">
+            <!-- Fil d'Ariane -->
+            <?php echo renderBreadcrumbs(['Mon profil' => '']); ?>
+            
+            <header class="page-header">
+                <div>
+                    <h1>👤 Mon profil</h1>
+                    <p>Gérez vos informations de compte, vos accès sécurisés et visualisez votre activité</p>
+                </div>
+                <button class="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="Changer de thème">🌓</button>
             </header>
             
-            <!-- Messages -->
-            <?php if ($message): ?>
-            <div class="alert alert-<?php echo $message_type; ?>">
-                <?php echo $message; ?>
-            </div>
-            <?php endif; ?>
+            <!-- Messages Flash -->
+            <?php displayFlashMessage(); ?>
             
-            <!-- Statistiques -->
+            <!-- Statistiques de l'enseignant -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <h3>Étudiants suivis</h3>
+                    <div class="stat-icon">👨‍🎓</div>
+                    <h3>Élèves suivis</h3>
                     <div class="stat-value"><?php echo $stats['etudiants_suivis'] ?? 0; ?></div>
+                    <small style="color: var(--text-muted); font-weight: 500;">Dans vos classes actives</small>
                 </div>
                 
                 <div class="stat-card">
-                    <h3>Résultats ajoutés</h3>
+                    <div class="stat-icon">📊</div>
+                    <h3>Notes saisies</h3>
                     <div class="stat-value"><?php echo $stats['resultats_ajoutes'] ?? 0; ?></div>
+                    <small style="color: var(--text-muted); font-weight: 500;">Sur l'ensemble des trimestres</small>
                 </div>
                 
                 <div class="stat-card">
+                    <div class="stat-icon">📈</div>
                     <h3>Moyenne générale</h3>
-                    <div class="stat-value">
-                        <?php echo isset($stats['moyenne_generale']) ? round($stats['moyenne_generale'], 2) : '0'; ?>/20
+                    <div class="stat-value" style="color: var(--primary);">
+                        <?php echo isset($stats['moyenne_generale']) ? number_format($stats['moyenne_generale'], 2) : '0'; ?>/20
                     </div>
+                    <small style="color: var(--text-muted); font-weight: 500;">Moyenne cumulée de vos élèves</small>
                 </div>
                 
                 <div class="stat-card">
+                    <div class="stat-icon">📝</div>
                     <h3>Évaluations</h3>
                     <div class="stat-value"><?php echo $stats['evaluations_ajoutees'] ?? 0; ?></div>
+                    <small style="color: var(--text-muted); font-weight: 500;">Absences et signalements</small>
                 </div>
             </div>
             
-            <!-- Informations personnelles -->
-            <div class="form-section">
-                <h2>Informations personnelles</h2>
-                <form method="POST" action="">
-                    <div class="form-group">
-                        <label for="nom">Nom complet :</label>
-                        <input type="text" id="nom" name="nom" 
-                               value="<?php echo safe($professeur['nom']); ?>" required>
-                    </div>
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; align-items: start; margin-top: 1rem;">
+                <!-- Formulaire de modification -->
+                <div class="card form-section">
+                    <h2>⚙️ Informations & Sécurité</h2>
                     
-                    <div class="form-group">
-                        <label for="email">Email :</label>
-                        <input type="email" id="email" name="email" 
-                               value="<?php echo safe($professeur['email']); ?>" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>Date d'inscription :</label>
-                        <input type="text" value="<?php echo formatDate($professeur['date_creation']); ?>" 
-                               readonly style="background: #f5f5f5;">
-                    </div>
-                    
-                    <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Changer le mot de passe</h3>
-                    <p class="text-muted">Remplissez uniquement si vous souhaitez changer votre mot de passe</p>
-                    
-                    <div class="form-group">
-                        <label for="ancien_password">Ancien mot de passe :</label>
-                        <input type="password" id="ancien_password" name="ancien_password">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="nouveau_password">Nouveau mot de passe :</label>
-                        <input type="password" id="nouveau_password" name="nouveau_password">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="confirmer_password">Confirmer le nouveau mot de passe :</label>
-                        <input type="password" id="confirmer_password" name="confirmer_password">
-                    </div>
-                    
-                    <button type="submit" name="modifier_profil" class="btn btn-primary">
-                        Mettre à jour mon profil
-                    </button>
-                </form>
-            </div>
-            
-            <!-- Guide de sécurité -->
-            <div class="form-section">
-                <h2>Conseils de sécurité</h2>
-                <div style="background: #f8f9fa; padding: 1rem; border-radius: 4px;">
-                    <ul>
-                        <li>Utilisez un mot de passe fort (minimum 8 caractères, mélange de lettres, chiffres et symboles)</li>
-                        <li>Ne partagez jamais votre mot de passe avec qui que ce soit</li>
-                        <li>Changez votre mot de passe régulièrement</li>
-                        <li>Déconnectez-vous toujours après utilisation, surtout sur les ordinateurs partagés</li>
-                        <li>Vérifiez que l'adresse du site commence toujours par "https://"</li>
-                    </ul>
+                    <form method="POST" action="" id="profileForm">
+                        <div class="form-group">
+                            <label for="nom">Nom complet : <span class="required" aria-hidden="true">*</span></label>
+                            <input type="text" id="nom" name="nom" 
+                                   value="<?php echo safe($professeur['nom']); ?>" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">Adresse email : <span class="required" aria-hidden="true">*</span></label>
+                            <input type="email" id="email" name="email" 
+                                   value="<?php echo safe($professeur['email']); ?>" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="date_creation">Date d'inscription :</label>
+                            <input type="text" id="date_creation" value="<?php echo formatDate($professeur['date_creation']); ?>" 
+                                   readonly style="background: var(--bg-color); cursor: not-allowed; opacity: 0.85;">
+                        </div>
+                        
+                        <div style="border-top: 1px solid var(--card-border); margin: 2rem 0; padding-top: 1.5rem;">
+                            <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                                <span>🔑</span> Modifier le mot de passe
+                            </h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Laissez ces champs vides si vous ne souhaitez pas changer votre mot de passe actuel.</p>
+                            
+                            <div class="form-group">
+                                <label for="ancien_password">Mot de passe actuel :</label>
+                                <input type="password" id="ancien_password" name="ancien_password" placeholder="Requis uniquement en cas de changement">
+                            </div>
+                            
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label for="nouveau_password">Nouveau mot de passe :</label>
+                                <input type="password" id="nouveau_password" name="nouveau_password" onkeyup="checkPasswordStrength()" placeholder="Au moins 6 caractères">
+                                <div id="lengthValidation" class="validation-badge invalid" style="display: none;">
+                                    <span class="badge-icon">❌</span> <span class="badge-text">Au moins 6 caractères</span>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group" style="margin-bottom: 1rem;">
+                                <label for="confirmer_password">Confirmer le nouveau mot de passe :</label>
+                                <input type="password" id="confirmer_password" name="confirmer_password" onkeyup="checkPasswordMatch()" placeholder="Ressaisissez le même mot de passe">
+                                <div id="matchValidation" class="validation-badge invalid" style="display: none;">
+                                    <span class="badge-icon">❌</span> <span class="badge-text">Les mots de passe ne correspondent pas</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                            <button type="submit" name="modifier_profil" class="btn btn-primary" style="flex: 1;">
+                                💾 Mettre à jour mon profil
+                            </button>
+                            <a href="dashboard.php" class="btn btn-secondary">Annuler</a>
+                        </div>
+                    </form>
                 </div>
-            </div>
-            
-            <!-- Support -->
-            <div class="form-section">
-                <h2>Support technique</h2>
-                <div style="background: #e8f4fd; padding: 1rem; border-radius: 4px;">
-                    <p>En cas de problème technique ou de question :</p>
-                    <ul>
-                        <li><strong>Email de support :</strong> support@suivi-scolaire.mr</li>
-                        <li><strong>Téléphone :</strong> +222 1234 5678</li>
-                        <li><strong>Horaires :</strong> Lundi - Vendredi, 8h - 16h</li>
-                    </ul>
-                    <p class="text-muted">Pour les problèmes urgents, contactez directement l'administration.</p>
+                
+                <!-- Recommandations de sécurité -->
+                <div style="display: flex; flex-direction: column; gap: 2rem;">
+                    <div class="card form-section" style="margin-top: 0;">
+                        <h2>🔒 Conseils de sécurité</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">Protégez l'accès à vos données élèves en suivant nos recommandations de sécurité.</p>
+                        
+                        <div class="security-badge">
+                            <strong>🔑 Complexité du mot de passe</strong><br>
+                            Mélangez des majuscules, minuscules, chiffres et symboles spéciaux pour renforcer sa robustesse.
+                        </div>
+                        <div class="security-badge">
+                            <strong>🚫 Confidentialité absolue</strong><br>
+                            Ne partagez jamais vos identifiants de connexion avec d'autres enseignants ou membres de l'école.
+                        </div>
+                        <div class="security-badge">
+                            <strong>🚪 Déconnexion systématique</strong><br>
+                            Pensez toujours à vous déconnecter en fin de session, particulièrement sur des ordinateurs partagés en salle des profs.
+                        </div>
+                    </div>
+                    
+                    <div class="card form-section" style="margin-top: 0; background: rgba(79, 70, 229, 0.03); border: 1px dashed var(--primary-light);">
+                        <h2>🛠️ Support technique</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">Besoin d'aide ou problème avec votre compte ? Notre support technique est disponible.</p>
+                        
+                        <ul style="list-style-type: none; padding: 0; font-size: 0.9rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.5rem;">
+                            <li>📧 <strong>Support :</strong> support@suivi-scolaire.mr</li>
+                            <li>📞 <strong>Téléphone :</strong> +222 1234 5678</li>
+                            <li>🕒 <strong>Horaires :</strong> Lun - Ven, 8:00 - 16:00</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </main>
@@ -251,36 +296,77 @@ $stats = $stats_result->fetch_assoc();
     
     <script src="../js/script.js"></script>
     <script>
-    // Validation du formulaire
-    document.querySelector('form').addEventListener('submit', function(e) {
+    // Validation en temps réel du mot de passe
+    function checkPasswordStrength() {
+        const password = document.getElementById('nouveau_password').value;
+        const validation = document.getElementById('lengthValidation');
+        
+        if (!password) {
+            validation.style.display = 'none';
+            return;
+        }
+        
+        validation.style.display = 'inline-flex';
+        if (password.length >= 6) {
+            validation.className = 'validation-badge valid';
+            validation.querySelector('.badge-icon').textContent = '✅';
+            validation.querySelector('.badge-text').textContent = 'Longueur conforme';
+        } else {
+            validation.className = 'validation-badge invalid';
+            validation.querySelector('.badge-icon').textContent = '❌';
+            validation.querySelector('.badge-text').textContent = 'Au moins 6 caractères requis';
+        }
+        checkPasswordMatch();
+    }
+    
+    function checkPasswordMatch() {
+        const password = document.getElementById('nouveau_password').value;
+        const confirm = document.getElementById('confirmer_password').value;
+        const validation = document.getElementById('matchValidation');
+        
+        if (!confirm && !password) {
+            validation.style.display = 'none';
+            return;
+        }
+        
+        validation.style.display = 'inline-flex';
+        if (password === confirm && confirm !== '') {
+            validation.className = 'validation-badge valid';
+            validation.querySelector('.badge-icon').textContent = '✅';
+            validation.querySelector('.badge-text').textContent = 'Les mots de passe correspondent';
+        } else {
+            validation.className = 'validation-badge invalid';
+            validation.querySelector('.badge-icon').textContent = '❌';
+            validation.querySelector('.badge-text').textContent = 'Les mots de passe ne correspondent pas';
+        }
+    }
+    
+    // Soumission du formulaire avec vérification de sécurité
+    document.getElementById('profileForm').addEventListener('submit', function(e) {
         const nouveauPassword = document.getElementById('nouveau_password').value;
         const confirmerPassword = document.getElementById('confirmer_password').value;
         const ancienPassword = document.getElementById('ancien_password').value;
         
-        // Si un nouveau mot de passe est fourni
         if (nouveauPassword) {
-            // Vérifier que l'ancien mot de passe est aussi fourni
             if (!ancienPassword) {
                 e.preventDefault();
-                alert('Veuillez entrer votre ancien mot de passe pour le changer.');
+                alert('Veuillez entrer votre mot de passe actuel pour pouvoir le changer.');
+                document.getElementById('ancien_password').focus();
                 return false;
             }
-            
-            // Vérifier la correspondance
-            if (nouveauPassword !== confirmerPassword) {
-                e.preventDefault();
-                alert('Les nouveaux mots de passe ne correspondent pas.');
-                return false;
-            }
-            
-            // Vérifier la longueur
             if (nouveauPassword.length < 6) {
                 e.preventDefault();
                 alert('Le nouveau mot de passe doit contenir au moins 6 caractères.');
+                document.getElementById('nouveau_password').focus();
+                return false;
+            }
+            if (nouveauPassword !== confirmerPassword) {
+                e.preventDefault();
+                alert('Les nouveaux mots de passe ne correspondent pas.');
+                document.getElementById('confirmer_password').focus();
                 return false;
             }
         }
-        
         return true;
     });
     </script>
